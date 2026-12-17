@@ -1,23 +1,24 @@
 "use client";
 
-import { type CSSProperties, type FormEvent, type WheelEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, type WheelEvent, useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import type { ArcadeProject } from "../lib/projects/types";
 import { ProjectToolIcons } from "../lib/projects/ProjectToolIcons";
 import type { SiteSettings } from "../lib/settings/types";
+import { ArcadeAtmosphere } from "./ArcadeAtmosphere";
+import { IllustratedArcade, illustratedArcadeImage } from "./IllustratedArcade";
+import illustratedArcadeStyles from "./IllustratedArcade.module.css";
+import { playPieceSfx, type PieceSfx } from "./pieceSfx";
 
 type UiSfx = "click" | "exit";
 
 const defaultArcadeImage = "/assets/arcade/v2/arcade-room-v2.png";
+const portfolioSectionIds = ["about", "work", "motion", "contact"];
 
 function optimizedLocalAsset(src: string) {
   if (src === "/assets/arcade/v3/samer-profile.png") return "/assets/arcade/v3/samer-profile.webp";
   if (src === "/assets/arcade/v3/samer-mark-transparent.png") return "/assets/arcade/v3/samer-mark-transparent.webp";
   return src;
-}
-
-function displayTitle(value: string) {
-  return value.split(/(I)/g).map((part, index) => part === "I" ? <span className="readable-title-i" key={`i-${index}`}>I</span> : part);
 }
 
 function playArcadeSfx(context: AudioContext, kind: UiSfx, siteVolume: number) {
@@ -148,7 +149,7 @@ function playWhooshSfx(context: AudioContext, siteVolume: number) {
   noise.start(now);
 }
 
-function ArcadeStage({
+function CustomArtArcadeStage({
   countdown,
   ready,
   started,
@@ -164,19 +165,14 @@ function ArcadeStage({
   return (
     <section className="arcade-stage" aria-label="Press start scene">
       <div className="arcade-artboard">
-        <picture>
-          <source media="(max-width: 720px)" type="image/webp" srcSet="/assets/arcade/v2/arcade-room-v2-mobile.webp" />
-          <source media="(max-width: 720px)" srcSet="/assets/arcade/v2/arcade-room-v2-mobile.png" />
-          {settings.arcadeImage === defaultArcadeImage && <source type="image/webp" srcSet="/assets/arcade/v2/arcade-room-v2.webp" />}
-          <img
-            className="arcade-room-art"
-            src={settings.arcadeImage}
-            alt={settings.arcadeImageAlt}
-            fetchPriority="high"
-            decoding="async"
-            draggable={false}
-          />
-        </picture>
+        <img
+          className="arcade-room-art"
+          src={settings.arcadeImage}
+          alt={settings.arcadeImageAlt}
+          fetchPriority="high"
+          decoding="async"
+          draggable={false}
+        />
 
         <div className="removed-marquee" aria-hidden="true" hidden>
           <span>▦</span>
@@ -444,22 +440,30 @@ function MotionLivePreview({ src, poster }: { src: string; poster?: string }) {
     const preview = previewRef.current;
     if (!preview) return;
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) void preview.play().catch(() => undefined);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const syncPlayback = () => {
+      if (visible && !reducedMotion.matches) void preview.play().catch(() => undefined);
       else preview.pause();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
     }, { rootMargin: "120px 0px", threshold: 0.12 });
 
     observer.observe(preview);
+    reducedMotion.addEventListener("change", syncPlayback);
     return () => {
       observer.disconnect();
+      reducedMotion.removeEventListener("change", syncPlayback);
       preview.pause();
     };
   }, [src]);
 
-  return <video ref={previewRef} className="motion-poster motion-live-preview" src={src} poster={poster} muted loop playsInline preload="none" onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)} />;
+  return <video ref={previewRef} className="motion-poster motion-live-preview" src={src} poster={poster} muted loop playsInline preload="none" />;
 }
 
-function AboutSection({ projects, settings }: { projects: ArcadeProject[]; settings: SiteSettings }) {
+function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProject[]; settings: SiteSettings; onPieceSfx: (kind: PieceSfx) => void }) {
   const data = {
     playerLabel: settings.profile.name,
     role: settings.profile.role,
@@ -486,6 +490,7 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
   const heartAnimationActive = useRef(false);
   const heartBreakTimer = useRef<number | null>(null);
   const heartCount = Math.min(4, heartLevel + 1);
+  const currentLevel = Math.min(activeSection, portfolioSectionIds.length - 1);
   const graphicProjects = projects.filter((project) => project.kind === "graphic");
   const motionProjects = projects.filter((project) => project.kind === "motion");
 
@@ -525,13 +530,13 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
     if (!heartAnimationActive.current) animateHeartLevel();
   };
 
-  const visitSection = (index: number) => {
+  const visitSection = (index: number, closeMenu = true) => {
     if (index !== activeSectionRef.current) {
       activeSectionRef.current = index;
       setActiveSection(index);
       queueHeartLevel(index);
     }
-    setMobileMenuOpen(false);
+    if (closeMenu) setMobileMenuOpen(false);
   };
 
   const openProject = (project: ArcadeProject, trigger: HTMLElement) => {
@@ -546,7 +551,7 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
 
   useEffect(() => {
     contactOpenedAt.current = Date.now();
-    const sectionIds = ["about", "work", "motion", "contact", "finish"];
+    const sectionIds = [...portfolioSectionIds, "finish"];
     let scrollFrame = 0;
     const syncSectionFromHash = () => {
       const index = sectionIds.indexOf(window.location.hash.slice(1));
@@ -563,7 +568,7 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
           if (section && section.getBoundingClientRect().top <= anchor) nextSection = index;
         });
         if (window.scrollY <= 8) nextSection = 0;
-        visitSection(nextSection);
+        visitSection(nextSection, false);
       });
     };
 
@@ -617,15 +622,15 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
   };
 
   return (
-    <main className="about-level" aria-labelledby="about-heading">
+    <main className="about-level portfolio-redesign" aria-labelledby="about-heading">
       <nav className="game-nav" aria-label="Portfolio sections">
-        <a href="#about" className="brand" aria-label="Samer Ben Abdallah — About" onClick={() => visitSection(0)}><img className="brand-mark" src={data.brandMark} alt="" /><span className="sr-only">{data.playerLabel}</span></a>
-        <div className={`nav-links ${mobileMenuOpen ? "is-open" : ""}`}>
+        <a href="#about" className="brand" aria-label={`${data.playerLabel} — About`} onClick={() => visitSection(0)}><img className="brand-mark" src={data.brandMark} alt="" /></a>
+        <div id="portfolio-navigation" className={`nav-links ${mobileMenuOpen ? "is-open" : ""}`}>
           {data.navigation.map((item, index) => (
-            <a key={`${index}-${item}`} className={index === activeSection ? "active" : ""} href={`#${["about", "work", "motion", "contact"][index]}`} onClick={() => visitSection(index)}>{item}</a>
+            <a key={portfolioSectionIds[index]} className={index === currentLevel ? "active" : ""} href={`#${portfolioSectionIds[index]}`} aria-current={index === currentLevel ? "location" : undefined} onClick={() => visitSection(index)}>{item}</a>
           ))}
         </div>
-        <button className="mobile-nav-toggle" type="button" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((current) => !current)}>
+        <button className="mobile-nav-toggle" type="button" aria-controls="portfolio-navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((current) => !current)}>
           <i /><i /><i /><span className="sr-only">Toggle section navigation</span>
         </button>
         <div className="lives" aria-label={`${heartCount} of 4 hearts unlocked`}>
@@ -642,32 +647,51 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
         </div>
       </nav>
 
+      <nav className="level-progress" aria-label="Portfolio progress">
+        {data.navigation.map((label, index) => (
+          <a
+            key={portfolioSectionIds[index]}
+            href={`#${portfolioSectionIds[index]}`}
+            className={index <= currentLevel ? "is-reached" : undefined}
+            aria-current={index === currentLevel ? "location" : undefined}
+            onClick={() => visitSection(index)}
+          >
+            <span>{label}</span>
+          </a>
+        ))}
+      </nav>
+
       <section className="about-shell" id="about">
-        <div className="level-kicker"><span>{settings.sections.profileLevelLabel}</span><i /><small>{settings.sections.profileArchiveLabel}</small></div>
         <div className="about-grid">
-          <figure className="profile-panel"><img src={data.profileImage} alt={`Pixel-art portrait of ${data.playerLabel}`} decoding="async" /><figcaption>{settings.profile.profileCaption}</figcaption></figure>
           <div className="about-copy">
-            <div className="about-title-row"><img src={data.brandMark} alt="" decoding="async" /><div><p>{settings.profile.selectedLabel}</p><h1 id="about-heading"><strong>{data.playerLabel}</strong></h1></div></div>
+            <p className="editorial-kicker">{settings.sections.profileLevelLabel}<span>{settings.sections.profileArchiveLabel}</span></p>
+            <h1 id="about-heading" tabIndex={-1}><strong>{data.playerLabel}</strong></h1>
+            <p className="profile-role">{data.role}</p>
             <p className="bio">{data.about}</p>
-            <div className="stats" aria-label="Portfolio statistics">{data.stats.map((stat) => <div className="stat" key={stat.label}><img src={stat.icon} alt="" /><div><strong>{stat.value}</strong><small>{stat.label}</small></div></div>)}</div>
-            <div className="inventory"><div className="section-label"><span>SKILLS &amp; TOOLS</span><i /></div><div className="skill-list">{data.skills.map((skill) => <div className="skill" key={skill.name} title={skill.name}><img src={skill.icon} alt="" /><small>{skill.name}</small></div>)}</div></div>
-            <a className="work-button" href="#work" onClick={() => visitSection(1)}>{settings.profile.workButtonLabel} <span>▶</span></a>
+            <a className="work-button" href="#work" onClick={() => visitSection(1)}>{settings.profile.workButtonLabel}</a>
           </div>
+          <figure className="profile-panel">
+            <img src={data.profileImage} alt={`Portrait of ${data.playerLabel}`} decoding="async" />
+          </figure>
+        </div>
+        <div className="profile-details">
+          <div className="stats" aria-label="Portfolio statistics">{data.stats.map((stat) => <div className="stat" key={stat.label}><img src={stat.icon} alt="" /><div><strong>{stat.value}</strong><small>{stat.label}</small></div></div>)}</div>
+          <div className="inventory"><div className="section-label"><span>Skills &amp; tools</span></div><div className="skill-list">{data.skills.map((skill) => <div className="skill" key={skill.name} title={skill.name}><img src={skill.icon} alt="" /><small>{skill.name}</small></div>)}</div></div>
         </div>
       </section>
 
       <section className="portfolio-level work-level" id="work" aria-labelledby="work-heading">
         <div className="level-shell">
-          <div className="level-kicker"><span>{settings.sections.graphicLevelLabel}</span><i /><small>{settings.sections.graphicArchiveLabel}</small></div>
-          <header className="level-heading"><p>{settings.sections.graphicEyebrow}</p><h2 id="work-heading"><span>{displayTitle(settings.sections.graphicHeadingAccent)}</span> {displayTitle(settings.sections.graphicHeadingRest)}</h2><p className="level-intro">{settings.sections.graphicIntro}</p></header>
-          <div className="library-status" aria-label={`${graphicProjects.length} graphic design projects`}><span>GAME LIBRARY</span><i /><strong>{String(graphicProjects.length).padStart(2, "0")} CASE FILES</strong></div>
+          <header className="level-heading">
+            <p className="editorial-kicker">{settings.sections.graphicLevelLabel}<span>{settings.sections.graphicArchiveLabel}</span></p>
+            <h2 id="work-heading">{settings.sections.graphicHeadingAccent} {settings.sections.graphicHeadingRest}</h2>
+            <p className="level-intro">{settings.sections.graphicIntro}</p>
+          </header>
           <div className="project-grid">
             {graphicProjects.map((project, index) => (
               <div className={`project-card card-${(index % 3) + 1} ${index === 0 ? "featured-project" : ""}`} key={project.id} style={{ "--project-accent": project.accent, "--project-secondary": project.secondary } as CSSProperties} role="button" tabIndex={0} aria-label={`View ${project.title} project`} onClick={(event) => openProject(project, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openProject(project, event.currentTarget); } }}>
-                <span className="cartridge-vents" aria-hidden="true" />
-                <div className="project-art" aria-hidden="true"><span className="project-number">0{index + 1}</span><img className="project-thumbnail" src={project.thumbnail} alt="" loading="lazy" /><strong>{project.category}</strong></div>
+                <div className="project-art" aria-hidden="true"><img className="project-thumbnail" src={project.thumbnail} alt="" loading="lazy" decoding="async" /></div>
                 <div className="project-copy"><p>{project.category}</p><h3>{project.title}</h3><span>{project.description}</span><div className="project-tools"><ProjectToolIcons tools={project.tools} /></div></div>
-                <span className="cartridge-contacts" aria-hidden="true" />
               </div>
             ))}
             {!graphicProjects.length && <p className="arcade-empty-state">NO GRAPHIC CASE FILES PUBLISHED // CHECK BACK SOON</p>}
@@ -677,16 +701,18 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
 
       <section className="portfolio-level motion-level" id="motion" aria-labelledby="motion-heading">
         <div className="level-shell">
-          <div className="level-kicker"><span>{settings.sections.motionLevelLabel}</span><i /><small>{settings.sections.motionArchiveLabel}</small></div>
-          <header className="level-heading"><p>{settings.sections.motionEyebrow}</p><h2 id="motion-heading"><span>{displayTitle(settings.sections.motionHeadingAccent)}</span> {displayTitle(settings.sections.motionHeadingRest)}</h2><p className="level-intro">{settings.sections.motionIntro}</p></header>
-          <div className="library-status motion-library-status" aria-label={`${motionProjects.length} motion design projects`}><span>NOW PLAYING</span><i /><strong>{String(motionProjects.length).padStart(2, "0")} MOTION FILES</strong></div>
+          <header className="level-heading">
+            <p className="editorial-kicker">{settings.sections.motionLevelLabel}<span>{settings.sections.motionArchiveLabel}</span></p>
+            <h2 id="motion-heading">{settings.sections.motionHeadingAccent} {settings.sections.motionHeadingRest}</h2>
+            <p className="level-intro">{settings.sections.motionIntro}</p>
+          </header>
           <div className="motion-grid">
             {motionProjects.map((project, index) => (
               <div className={`motion-card ${project.featured || index === 0 ? "featured" : ""}`} key={project.id} style={{ "--project-accent": project.accent, "--project-secondary": project.secondary } as CSSProperties} role="button" tabIndex={0} aria-label={`Watch ${project.title} project`} onClick={(event) => openProject(project, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openProject(project, event.currentTarget); } }}>
-                <span className="cartridge-vents" aria-hidden="true" />
-                <div className="motion-screen" aria-hidden="true"><span className="rec-light">● LIVE</span><span className="timecode">{project.duration}</span>{project.videos?.[0]?.src ? <MotionLivePreview src={project.videos[0].src} poster={project.videos[0].poster || project.poster} /> : <img className="motion-poster" src={project.poster} alt="" loading="lazy" />}<strong>{project.featured || index === 0 ? "FEATURED" : `${project.videos?.length ?? 0} PROJECTS`}</strong><div className="motion-transport"><span>▶</span><i /><small>{String(index + 1).padStart(2, "0")}</small></div></div>
+                <div className="motion-screen" aria-hidden="true">
+                  {project.videos?.[0]?.src ? <MotionLivePreview src={project.videos[0].src} poster={project.videos[0].poster || project.poster} /> : <img className="motion-poster" src={project.poster} alt="" loading="lazy" decoding="async" />}
+                </div>
                 <div className="motion-copy"><p>{project.category}</p><h3>{project.title}</h3><span>{project.description}</span><div className="project-tools"><ProjectToolIcons tools={project.tools} /></div></div>
-                <span className="cartridge-contacts" aria-hidden="true" />
               </div>
             ))}
             {!motionProjects.length && <p className="arcade-empty-state">NO MOTION CASE FILES PUBLISHED // CHECK BACK SOON</p>}
@@ -696,26 +722,37 @@ function AboutSection({ projects, settings }: { projects: ArcadeProject[]; setti
 
       <section className="portfolio-level contact-level" id="contact" aria-labelledby="contact-heading">
         <div className="level-shell">
-          <div className="level-kicker"><span>{settings.sections.contactLevelLabel}</span><i /><small>{settings.sections.contactArchiveLabel}</small></div>
-          <header className="level-heading"><p>{settings.sections.contactEyebrow}</p><h2 id="contact-heading"><span>{displayTitle(settings.sections.contactHeadingAccent)}</span> {displayTitle(settings.sections.contactHeadingRest)}</h2><p className="level-intro">{settings.sections.contactIntro}</p></header>
+          <header className="level-heading">
+            <p className="editorial-kicker">{settings.sections.contactLevelLabel}<span>{settings.sections.contactArchiveLabel}</span></p>
+            <h2 id="contact-heading">{settings.sections.contactHeadingAccent} {settings.sections.contactHeadingRest}</h2>
+            <p className="level-intro">{settings.sections.contactIntro}</p>
+          </header>
           <div className="contact-grid">
-            <aside className="contact-brief"><span className="contact-sticker" aria-hidden="true">CO-OP<br />READY!</span><div className="contact-avatar"><img src={data.brandMark} alt="" /><i /></div><p>{settings.contact.statusLabel}</p><h3>{settings.contact.availabilityHeading}</h3><span className="contact-email">{data.contactEmail}</span><ul>{settings.contact.services.map((service, index) => <li key={service}><span>{String(index + 1).padStart(2, "0")}</span> {service}</li>)}</ul><div className="response-time"><small>{settings.contact.responseLabel}</small><strong>{settings.contact.responseValue}</strong></div></aside>
+            <aside className="contact-brief">
+              <h3>{settings.contact.availabilityHeading}</h3>
+              <a className="contact-email" href={`mailto:${data.contactEmail}`}>{data.contactEmail}</a>
+              <ul>{settings.contact.services.map((service) => <li key={service}>{service}</li>)}</ul>
+              <div className="response-time"><small>{settings.contact.responseLabel}</small><strong>{settings.contact.responseValue}</strong></div>
+            </aside>
             <form className="contact-form" onSubmit={submitContact} noValidate>
               <label className="contact-honeypot" aria-hidden="true"><span>WEBSITE</span><input name="companyWebsite" type="text" tabIndex={-1} autoComplete="off" /></label>
-              <div className="form-row"><label><span>PLAYER NAME</span><input name="name" type="text" autoComplete="name" placeholder="Your name" /></label><label><span>EMAIL ADDRESS</span><input name="email" type="email" autoComplete="email" placeholder="you@example.com" /></label></div>
-              <label><span>MISSION TYPE</span><select name="projectType" defaultValue=""><option value="" disabled>Select a project type</option><option>Graphic Design</option><option>Motion Design</option><option>Brand Identity</option><option>Social Campaign</option><option>Something Else</option></select></label>
-              <label><span>MISSION BRIEF</span><textarea name="message" rows={6} placeholder="Tell me what you want to create..." /></label>
-              <button className="send-button" type="submit" disabled={contactBusy}>{contactBusy ? "SENDING..." : settings.contact.sendButtonLabel} <span>▶</span></button>
-              <p className={`form-status ${contactStatus ? "is-visible" : ""}`} role="status">{contactStatus || "READY // WAITING FOR INPUT"}</p>
+              <div className="form-row"><label><span>Name</span><input name="name" type="text" autoComplete="name" placeholder="Your name" /></label><label><span>Email</span><input name="email" type="email" autoComplete="email" placeholder="you@example.com" /></label></div>
+              <label><span>Project type</span><select name="projectType" defaultValue=""><option value="" disabled>Select a project type</option><option>Graphic Design</option><option>Motion Design</option><option>Brand Identity</option><option>Social Campaign</option><option>Something Else</option></select></label>
+              <label><span>Message</span><textarea name="message" rows={5} placeholder="Tell me what you want to create..." /></label>
+              <button className="send-button" type="submit" disabled={contactBusy}>{contactBusy ? "SENDING..." : settings.contact.sendButtonLabel}</button>
+              <p className={`form-status ${contactStatus ? "is-visible" : ""}`} role="status">{contactStatus}</p>
             </form>
           </div>
         </div>
       </section>
 
-      <footer className="game-footer" id="finish"><div><strong>{displayTitle(settings.footer.heading)}</strong><span>{settings.footer.subheading}</span><small>© {new Date().getFullYear()} {settings.footer.copyright}</small></div></footer>
+      <footer className="game-footer" id="finish">
+        <div><strong>{settings.footer.heading}</strong><span>{settings.footer.subheading}</span><small>© {new Date().getFullYear()} {settings.footer.copyright}</small></div>
+      </footer>
       <button className="back-to-top" type="button" onClick={() => { visitSection(0); window.history.replaceState(null, "", "#about"); document.getElementById("about")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="Back to top">
         <span aria-hidden="true">↑</span>
       </button>
+      <ArcadeAtmosphere inactive={selectedProject !== null || mobileMenuOpen} onPieceSfx={onPieceSfx} />
       {selectedProject && <ProjectModal project={selectedProject} onClose={closeProject} />}
     </main>
   );
@@ -731,6 +768,9 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
   const confirmContextRef = useRef<AudioContext | null>(null);
   const introMusicGainRef = useRef<GainNode | null>(null);
   const introTrackRef = useRef<HTMLAudioElement | null>(null);
+  const portalRef = useRef<HTMLDivElement>(null);
+  // Keep intentionally uploaded artwork available as an admin override.
+  const useIllustratedArcade = [illustratedArcadeImage, defaultArcadeImage, "/assets/arcade/v2/arcade-room-v2.webp"].includes(settings.homepage.arcadeImage);
 
   useEffect(() => {
     const cursorElement = cursor.current;
@@ -768,6 +808,13 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
     };
   }, []);
 
+  const onPieceSfx = useCallback((kind: PieceSfx) => {
+    const audio = confirmContextRef.current;
+    if (!settings.audio.enabled || !sfxOn || !audio || audio.state === "closed") return;
+    if (audio.state !== "running") void audio.resume().catch(() => {});
+    playPieceSfx(audio, kind, settings.audio.volume);
+  }, [settings.audio.enabled, settings.audio.volume, sfxOn]);
+
   useEffect(() => {
     if (!sfxOn) return;
 
@@ -781,7 +828,7 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
       const target = event.target;
       if (!(target instanceof Element)) return;
       const interactive = target.closest("a, button, select, [role='button']");
-      if (!interactive || interactive.matches(".machine-screen, .audio-control")) return;
+      if (!interactive || interactive.matches(".machine-screen, .audio-control, [data-piece-sfx]")) return;
       playSfx(interactive.matches(".case-close, .back-to-top, [data-sfx='exit']") ? "exit" : "click");
     };
     const handleUiKey = (event: KeyboardEvent) => {
@@ -801,7 +848,7 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
     document.body.style.overflow = "hidden";
 
     const ctx = gsap.context(() => {
-      gsap.set(".arcade-artboard", {
+      gsap.set(".arcade-artboard, .arcade-cabinet", {
         y: reduced ? 15 : "105vh",
         scale: reduced ? 1 : 0.9,
         filter: reduced ? "blur(0px)" : "blur(18px)",
@@ -809,10 +856,12 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
       gsap.set(".arcade-stage", { autoAlpha: 1 });
       gsap.set(".about-level", { autoAlpha: 0, display: "none" });
 
-      gsap.timeline({ defaults: { ease: "power3.out" } })
-        .to(".arcade-artboard", { y: 0, scale: 1, filter: "blur(0px)", duration: reduced ? 0.3 : 1.05, ease: reduced ? "power2.out" : "back.out(1.25)" }, reduced ? 0 : 0.12)
-        .fromTo(".machine-screen", { filter: "brightness(2.6)", autoAlpha: 0 }, { filter: "brightness(1)", autoAlpha: 1, duration: 0.4 }, "-=0.2")
-        .fromTo(".start-hint, .audio-controls", { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.28, onComplete: () => setReady(true) }, "-=0.1");
+      const intro = gsap.timeline({ defaults: { ease: "power3.out" } })
+        .to(".arcade-artboard, .arcade-cabinet", { y: 0, scale: 1, filter: "blur(0px)", duration: reduced ? 0.3 : 1.05, ease: reduced ? "power2.out" : "back.out(1.25)" }, reduced ? 0 : 0.12)
+        .fromTo(".machine-screen", { filter: "brightness(2.6)", autoAlpha: 0 }, { filter: "brightness(1)", autoAlpha: 1, duration: 0.4 }, "-=0.2");
+      const controlNodes = root.current?.querySelectorAll(".start-hint, .audio-controls");
+      if (controlNodes?.length) intro.fromTo(controlNodes, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.28 }, "-=0.1");
+      intro.call(() => setReady(true));
     }, root);
 
     return () => {
@@ -906,7 +955,7 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
     }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    gsap.timeline()
+    const timeline = gsap.timeline()
       .to(".machine-screen", { scale: 0.985, duration: 0.08 })
       .to(".machine-screen", { scale: 1, duration: 0.1 })
       .call(() => setCountdown("READY?"))
@@ -918,12 +967,39 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
         fadeOutIntroAudio();
         const audio = confirmContextRef.current;
         if (audio && audio.state !== "closed") playWhooshSfx(audio, settings.audio.volume);
-      }, [], "+=0.65")
-      .to(".arcade-stage", { scale: reduced ? 1 : 1.08, autoAlpha: 0, duration: reduced ? 0.25 : 0.58, ease: "power3.in" }, "+=0.52")
-      .set(".arcade-stage", { display: "none" })
-      .set(".about-level", { display: "block" })
-      .fromTo(".about-level", { autoAlpha: 0 }, { autoAlpha: 1, duration: reduced ? 0.2 : 0.5 })
-      .fromTo(".about-grid > *", { y: reduced ? 8 : 38, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.12, duration: reduced ? 0.2 : 0.65, ease: "power3.out", onComplete: () => { document.body.style.overflow = "auto"; window.scrollTo(0, 0); } }, "<0.06");
+      }, [], "+=0.65");
+
+    const portal = portalRef.current;
+    const screen = root.current?.querySelector(".machine-screen")?.getBoundingClientRect();
+    const stage = root.current?.querySelector(".arcade-stage")?.getBoundingClientRect();
+    const expandGrid = !reduced && portal && screen && stage;
+
+    if (expandGrid) {
+      const inset = [
+        screen.top - stage.top,
+        stage.right - screen.right,
+        stage.bottom - screen.bottom,
+        screen.left - stage.left,
+      ].map((value) => `${Math.max(0, value)}px`).join(" ");
+      timeline.fromTo(portal,
+        { autoAlpha: 0, clipPath: `inset(${inset} round 21px)`, backgroundSize: "24px 24px, 24px 24px, auto" },
+        { autoAlpha: 1, clipPath: "inset(0px 0px 0px 0px round 0px)", backgroundSize: "96px 96px, 96px 96px, auto", duration: .62, ease: "power3.inOut" },
+        "+=0.48");
+    } else {
+      timeline.to(".arcade-stage", { scale: reduced ? 1 : 1.08, autoAlpha: 0, duration: reduced ? .25 : .58, ease: "power3.in" }, "+=0.52");
+    }
+
+    timeline.set(".arcade-stage", { display: "none" })
+      .set(".about-level", { display: "block", autoAlpha: 1 });
+    if (expandGrid) timeline.to(portal, { autoAlpha: 0, duration: .55, ease: "power2.out" });
+    timeline.fromTo(".about-grid > *",
+      { y: reduced ? 0 : 24, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, stagger: .09, duration: reduced ? .2 : .52, ease: "power3.out", onComplete: () => {
+        document.body.style.overflow = "auto";
+        window.scrollTo(0, 0);
+        root.current?.querySelector<HTMLElement>("#about-heading")?.focus({ preventScroll: true });
+      } },
+      expandGrid ? "<0.08" : ">");
   };
 
   const toggleSfx = () => {
@@ -941,15 +1017,16 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
         <span className="arcade-cursor-ping" />
         <img className="arcade-pointer" src="/assets/arcade/icons/pixel-arrow-cursor-bw.png" alt="" />
       </div>
-      <ArcadeStage
-        countdown={countdown}
-        ready={ready}
-        started={started}
-        onStart={startGame}
-        settings={settings.homepage}
-      />
+      {useIllustratedArcade ? (
+        <>
+          <IllustratedArcade countdown={countdown} ready={ready} started={started} onStart={startGame} settings={settings.homepage} />
+          <div ref={portalRef} className={illustratedArcadeStyles.portal} aria-hidden="true" />
+        </>
+      ) : (
+        <CustomArtArcadeStage countdown={countdown} ready={ready} started={started} onStart={startGame} settings={settings.homepage} />
+      )}
 
-      <AboutSection projects={projects} settings={settings} />
+      <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} />
 
       {settings.audio.enabled && <div className="audio-controls" aria-label="Website audio controls">
         <button className={`audio-control sfx-toggle ${sfxOn ? "is-on" : ""}`} onClick={toggleSfx} aria-pressed={sfxOn} aria-label={`Interface sound effects ${sfxOn ? "on" : "off"}`} title={`Sound effects ${sfxOn ? "on" : "off"}`}>

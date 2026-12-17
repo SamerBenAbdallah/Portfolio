@@ -1,0 +1,189 @@
+/* Full-bleed project frames keep the work at the center of each card. */
+.portfolio-redesign :is(.project-grid, .motion-grid) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 30px);
+  perspective: none;
+}
+
+.portfolio-redesign .project-grid { --showcase-accent: #76eafa; }
+.portfolio-redesign .motion-grid { --showcase-accent: #ff85c9; }
+
+.portfolio-redesign :is(.project-grid, .motion-grid) > :is(.project-card, .motion-card) {
+  display: flex;
+  flex-direction: column;
+  grid-column: auto;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #334159;
+  border-radius: 12px;
+  background: #10192a;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+  clip-path: none;
+  filter: none;
+  transform: none;
+  transform-style: flat;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) > :is(.project-card, .motion-card)::before {
+  inset: 0 0 auto;
+  z-index: 4;
+  height: 2px;
+  opacity: 0.75;
+  background: linear-gradient(90deg, var(--showcase-accent), transparent 64%);
+}
+
+.portfolio-redesign :is(.project-card, .motion-card)::after,
+.portfolio-redesign :is(.project-art, .motion-screen)::before,
+.portfolio-redesign :is(.project-art, .motion-screen)::after,
+.portfolio-redesign :is(.cartridge-vents, .cartridge-contacts, .project-number, .rec-light, .timecode, .motion-transport),
+.portfolio-redesign :is(.project-art, .motion-screen) > strong {
+  display: none;
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) > :is(.project-card, .motion-card):hover {
+  border-color: color-mix(in srgb, var(--showcase-accent) 57%, #334159);
+  box-shadow: 0 15px 36px rgb(0 0 0 / 32%);
+  animation: none;
+  filter: none;
+  transform: none;
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) > :is(.project-card, .motion-card):focus-visible {
+  outline: 2px solid var(--showcase-accent);
+  outline-offset: 4px;
+  filter: none;
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) :is(.project-card, .motion-card) > :is(.project-art, .motion-screen) {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #334159;
+  border-radius: 0;
+  outline: 0;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--project-secondary, #244071) 26%, #0a1324), #080f1d 80%);
+  box-shadow: none;
+  aspect-ratio: 4 / 3;
+}
+
+.portfolio-redesign .motion-grid .motion-card > .motion-screen {
+  aspect-ratio: 16 / 10;
+}
+
+.portfolio-redesign :is(.project-card, .motion-card) :is(.project-art, .motion-screen) :is(.project-thumbnail, .motion-poster),
+.portfolio-redesign :is(.project-card, .motion-card):hover :is(.project-art, .motion-screen) :is(.project-thumbnail, .motion-poster) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: transparent;
+  filter: none;
+  transform: none;
+  transition: none;
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) :is(.project-card, .motion-card) > :is(.project-copy, .motion-copy) {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: clamp(16px, 2vw, 23px);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  clip-path: none;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) :is(.project-card, .motion-card) :is(.project-copy, .motion-copy) > h3 {
+  order: -1;
+  margin: 0 0 7px;
+  color: #fff;
+  font: 650 clamp(1.18rem, 1.6vw, 1.4rem) / 1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-redesign :is(.project-copy, .motion-copy) > p {
+  margin: 0;
+  color: var(--showcase-accent);
+  font: 650 0.8125rem / 1.4 Inter, ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.015em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) :is(.project-card, .motion-card) :is(.project-copy, .motion-copy) > span {
+  margin: 12px 0 18px;
+  color: #bdcbe1;
+  font: 400 1rem / 1.5 Inter, ui-sans-serif, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-redesign :is(.project-copy, .motion-copy) .project-tools {
+  align-items: center;
+  gap: 6px;
+}
+
+.portfolio-redesign .project-tools :is(.project-tool-icon, .project-tool-fallback) {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.portfolio-redesign .motion-copy .project-tools {
+  justify-content: space-between;
+}
+
+.portfolio-redesign .motion-copy .project-tools::after {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 12px;
+  margin-inline: auto 3px;
+  background: var(--showcase-accent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.portfolio-redesign :is(.project-grid, .motion-grid) .arcade-empty-state {
+  padding: 28px 20px;
+  border: 1px dashed #334159;
+  border-radius: 10px;
+  color: #bdcbe1;
+  font: 400 1rem / 1.5 Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .portfolio-redesign :is(.project-grid, .motion-grid) > :is(.project-card, .motion-card):hover {
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 920px) {
+  .portfolio-redesign :is(.project-grid, .motion-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 590px) {
+  .portfolio-redesign :is(.project-grid, .motion-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./portfolio/redesign.css";
+@import "./portfolio/showcase.css";
 
 @font-face {
   font-family: "Zenika";

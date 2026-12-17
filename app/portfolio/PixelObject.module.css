@@ -1,0 +1,161 @@
+.orbit {
+  animation: hover-loop var(--float-period, 7s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+.orbit:has(:focus-visible, [data-dragging], [data-grabbed]) { animation-play-state: paused; }
+
+@keyframes hover-loop {
+  0%, 100% { transform: translate3d(0, calc(-1 * var(--orbit-y, 43px)), 0); }
+  25% { transform: translate3d(var(--orbit-x, 21px), 0, 0); }
+  50% { transform: translate3d(0, var(--orbit-y, 43px), 0); }
+  75% { transform: translate3d(calc(-1 * var(--orbit-x, 21px)), 0, 0); }
+}
+
+.view {
+  --front: linear-gradient(145deg, #c5ffff, #39edff 36%, #0a9ac5 76%, #00628a);
+  --rear: linear-gradient(140deg, #44d8f7, #075777);
+  --top: #82f7ff;
+  --edge: #1e9ab6;
+  --dark: #07526d;
+  position: relative;
+  display: block;
+  width: var(--model-size);
+  height: var(--model-size);
+  perspective: calc(var(--model-size) * 4);
+  pointer-events: none;
+}
+
+.view[data-pixel-object="pinkGhost"] {
+  --front: linear-gradient(145deg, #ffd9f5, #ff65bc 40%, #c51d7b 83%);
+  --rear: linear-gradient(140deg, #fa7bc7, #73124f);
+  --top: #ffb8de;
+  --edge: #c83d8a;
+  --dark: #751254;
+}
+
+.view[data-pixel-object="orangeGhost"] {
+  --front: linear-gradient(145deg, #fff3be, #ffad36 40%, #dc5807 85%);
+  --rear: linear-gradient(140deg, #ff9e3f, #88300a);
+  --top: #ffdc8a;
+  --edge: #e67e20;
+  --dark: #8a350a;
+}
+.view[data-pixel-object="greenGhost"] {
+  --front: linear-gradient(145deg, #d1ffbe, #62f751 40%, #09943a 85%);
+  --rear: linear-gradient(140deg, #5ddd45, #125d32);
+  --top: #c3ff93;
+  --edge: #35b74e;
+  --dark: #146134;
+}
+.view[data-pixel-object="redGhost"] {
+  --front: linear-gradient(145deg, #ffd3c3, #ff4f56 40%, #be123b 85%);
+  --rear: linear-gradient(140deg, #f45962, #801536);
+  --top: #ff9c9e;
+  --edge: #df384d;
+  --dark: #831634;
+}
+
+.view[data-pixel-object="coin"] {
+  --front: linear-gradient(145deg, #fff1ac, #ffcb49 55%, #e48b12);
+  --rear: linear-gradient(145deg, #ffe07c, #cc7a11);
+  --top: #ffed8a;
+  --edge: #d38515;
+  --dark: #a45308;
+}
+
+.view[data-pixel-object="cartridge"] {
+  --front: linear-gradient(145deg, #7485af, #374566 40%, #211d3e);
+  --rear: linear-gradient(145deg, #526689, #201e34);
+  --top: #869ac7;
+  --edge: #46577f;
+  --dark: #201c39;
+}
+
+.view[data-pixel-object="star"] {
+  --front: linear-gradient(150deg, #fff7bd, #ffd65f 46%, #ff9839 80%, #ef5495);
+  --rear: linear-gradient(150deg, #ffd961, #c86134);
+  --top: #fffabd;
+  --edge: #efa23c;
+  --dark: #a44268;
+}
+
+.mesh {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(28deg) rotateX(-13deg);
+  animation: turn var(--float-period, 7s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+.face, .wall { position: absolute; backface-visibility: hidden; }
+.face { inset: 0; clip-path: var(--outline); background: var(--front); transform: translateZ(calc(var(--depth) / 2)); }
+.face[data-back] { background: var(--rear); transform: rotateY(180deg) translateZ(calc(var(--depth) / 2)); }
+
+.wall:is([data-wall="top"], [data-wall="bottom"]) {
+  left: calc(var(--wall-x) - .15px);
+  top: calc(var(--wall-y) - var(--depth) / 2);
+  width: calc(var(--wall-length) + .3px);
+  height: var(--depth);
+}
+.wall:is([data-wall="left"], [data-wall="right"]) {
+  left: calc(var(--wall-x) - var(--depth) / 2);
+  top: calc(var(--wall-y) - .15px);
+  width: var(--depth);
+  height: calc(var(--wall-length) + .3px);
+}
+.wall[data-wall="top"] { background: var(--top); transform: rotateX(90deg); }
+.wall[data-wall="bottom"] { background: var(--dark); transform: rotateX(-90deg); }
+.wall[data-wall="left"] { background: linear-gradient(90deg, var(--edge), var(--dark)); transform: rotateY(-90deg); }
+.wall[data-wall="right"] { background: linear-gradient(90deg, var(--dark), var(--edge)); transform: rotateY(90deg); }
+
+.view[data-ghost] .face:not([data-back])::before,
+.view[data-ghost] .face:not([data-back])::after {
+  position: absolute;
+  content: "";
+  top: 36%;
+  width: 27%;
+  height: 32%;
+  clip-path: polygon(30% 0, 70% 0, 70% 16%, 100% 16%, 100% 84%, 70% 84%, 70% 100%, 30% 100%, 30% 84%, 0 84%, 0 16%, 30% 16%);
+  background: linear-gradient(#10263d, #10263d) 56% 45% / 49% 52% no-repeat, #fff;
+}
+.face::before { left: 18%; }
+.face::after { right: 18%; }
+
+.view[data-pixel-object="coin"] .face::before {
+  position: absolute;
+  content: "";
+  inset: 22% 27%;
+  clip-path: polygon(29% 0, 71% 0, 71% 15%, 100% 15%, 100% 85%, 71% 85%, 71% 100%, 29% 100%, 29% 85%, 0 85%, 0 15%, 29% 15%);
+  background:
+    linear-gradient(#ffec85, #ffec85) center / 23% 63% no-repeat,
+    linear-gradient(140deg, #ba620d, #e8a721);
+}
+
+.view[data-pixel-object="cartridge"] .face:not([data-back])::before {
+  position: absolute;
+  content: "";
+  inset: 26% 19% 29% 35%;
+  background:
+    linear-gradient(140deg, color-mix(in srgb, var(--beam, #f980cc) 80%, transparent), transparent 75%),
+    repeating-linear-gradient(0deg, #ffffff18 0 1px, transparent 1px 3px),
+    #243153;
+  border: 1px solid var(--top);
+}
+.view[data-pixel-object="cartridge"] .face:not([data-back])::after {
+  position: absolute;
+  content: "";
+  inset: 79% 23% 7%;
+  background: repeating-linear-gradient(90deg, #232b41 0 2px, #c9994c 2px 3px);
+}
+
+@keyframes turn {
+  0%, 100% { transform: rotateY(28deg) rotateX(-13deg); }
+  25% { transform: rotateY(48deg) rotateX(9deg); }
+  65% { transform: rotateY(-31deg) rotateX(-17deg); }
+}
+
+:is([data-dragging], [data-grabbed]) .mesh { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit, .mesh { animation: none; }
+}
