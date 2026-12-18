@@ -157,7 +157,7 @@ export function SiteSettingsEditor({ initialSettings }: { initialSettings: SiteS
         <details>
           <summary>Section headings &amp; navigation</summary>
           <div className="admin-form-grid admin-settings-grid">
-            {settings.sections.navigation.map((label, index) => <label className="admin-field" key={index}><span>Navigation label {index + 1}</span><input value={label} onChange={(event) => patch("sections", { navigation: settings.sections.navigation.map((item, itemIndex) => itemIndex === index ? event.target.value : item) as SiteSettings["sections"]["navigation"] })} /></label>)}
+            {([0, 1, 3] as const).map((index) => <label className="admin-field" key={index}><span>{index === 0 ? "About" : index === 1 ? "Work" : "Contact"} navigation label</span><input value={settings.sections.navigation[index]} onChange={(event) => patch("sections", { navigation: settings.sections.navigation.map((item, itemIndex) => itemIndex === index ? event.target.value : item) as SiteSettings["sections"]["navigation"] })} /></label>)}
             <label className="admin-field"><span>Profile level label</span><input value={settings.sections.profileLevelLabel} onChange={(event) => patch("sections", { profileLevelLabel: event.target.value })} /></label>
             <label className="admin-field"><span>Profile archive label</span><input value={settings.sections.profileArchiveLabel} onChange={(event) => patch("sections", { profileArchiveLabel: event.target.value })} /></label>
             <div className="admin-section-group wide"><h3>Game Library</h3><div className="admin-form-grid">

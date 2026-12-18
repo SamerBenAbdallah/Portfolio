@@ -16,6 +16,7 @@ type LibraryFilter = "all" | "graphic" | "motion";
 
 const defaultArcadeImage = "/assets/arcade/v2/arcade-room-v2.png";
 const portfolioSectionIds = ["about", "work", "motion", "contact"];
+const visibleNavigationIndexes = [0, 1, 3] as const;
 const libraryPageSize = 6;
 const wipeColumns = 12;
 const wipeRows = 7;
@@ -454,7 +455,8 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
   const heartAnimationActive = useRef(false);
   const heartBreakTimer = useRef<number | null>(null);
   const heartCount = Math.min(4, heartLevel + 1);
-  const currentLevel = Math.min(activeSection, portfolioSectionIds.length - 1);
+  // Motion is a filter inside Work, so both use the same navigation highlight.
+  const currentLevel = activeSection === 2 ? 1 : Math.min(activeSection, portfolioSectionIds.length - 1);
   const graphicProjects = projects.filter((project) => project.kind === "graphic");
   const motionProjects = projects.filter((project) => project.kind === "motion");
   // Mix both disciplines in the default feed, respecting the CMS order within each.
@@ -619,8 +621,8 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
       <nav className="game-nav" aria-label="Portfolio sections">
         <a href="#about" className="brand" aria-label={`${data.playerLabel} — About`} onClick={() => visitSection(0)}><img className="brand-mark" src={data.brandMark} alt="" /></a>
         <div id="portfolio-navigation" className={`nav-links ${mobileMenuOpen ? "is-open" : ""}`}>
-          {data.navigation.map((item, index) => (
-            <a key={portfolioSectionIds[index]} className={index === currentLevel ? "active" : ""} href={`#${portfolioSectionIds[index]}`} aria-current={index === currentLevel ? "location" : undefined} onClick={() => navigateSection(index)}>{item}</a>
+          {visibleNavigationIndexes.map((index) => (
+            <a key={portfolioSectionIds[index]} className={index === currentLevel ? "active" : ""} href={`#${portfolioSectionIds[index]}`} aria-current={index === currentLevel ? "location" : undefined} onClick={() => navigateSection(index)}>{data.navigation[index]}</a>
           ))}
         </div>
         <button className="mobile-nav-toggle" type="button" aria-controls="portfolio-navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((current) => !current)}>
@@ -641,7 +643,7 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
       </nav>
 
       <nav className="level-progress" aria-label="Portfolio progress">
-        {data.navigation.map((label, index) => (
+        {visibleNavigationIndexes.map((index) => (
           <a
             key={portfolioSectionIds[index]}
             href={`#${portfolioSectionIds[index]}`}
@@ -649,7 +651,7 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
             aria-current={index === currentLevel ? "location" : undefined}
             onClick={() => navigateSection(index)}
           >
-            <span>{label}</span>
+            <span>{data.navigation[index]}</span>
           </a>
         ))}
       </nav>

@@ -427,7 +427,7 @@
 @media (max-width: 54rem) {
   .portfolio-redesign .about-grid { gap: 28px; }
   .portfolio-redesign .profile-details { grid-template-columns: minmax(0, 1fr); }
-  .portfolio-redesign .game-nav .nav-links.is-open { left: -1px; right: -1px; border: 1px solid #4b5a77; border-radius: 0 0 10px 10px; }
+  .portfolio-redesign .game-nav .nav-links.is-open { left: -1px; right: -1px; border: 1px solid #4b5a77; border-radius: 0 0 10px 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 43rem) {
