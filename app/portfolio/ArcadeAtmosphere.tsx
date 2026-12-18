@@ -10,24 +10,28 @@ import styles from "./ArcadeAtmosphere.module.css";
 type PropArt = Exclude<PieceSfx, "cyanGhost">;
 type Decoration = {
   art: PropArt;
+  message: string;
   side: "left" | "right";
   at: number;
   turn: number;
+  period: number;
+  phase: number;
+  reverse?: boolean;
 };
 
 const decorations: Record<string, Decoration[]> = {
   about: [
-    { art: "coin", side: "left", at: .22, turn: -16 },
+    { art: "coin", message: "+1 curiosity point!", side: "left", at: .22, turn: -16, period: 5.9, phase: .13 },
   ],
   work: [
-    { art: "cartridge", side: "left", at: .30, turn: -20 },
-    { art: "coin", side: "right", at: .17, turn: 16 },
+    { art: "cartridge", message: "Creative save file unlocked.", side: "left", at: .30, turn: -20, period: 9.7, phase: .72 },
+    { art: "coin", message: "Bonus credit! Keep exploring.", side: "right", at: .17, turn: 16, period: 7.1, phase: .33, reverse: true },
   ],
   motion: [
-    { art: "pinkGhost", side: "left", at: .28, turn: -12 },
+    { art: "pinkGhost", message: "Psst… pixels have feelings too!", side: "left", at: .76, turn: -12, period: 6.8, phase: .57, reverse: true },
   ],
   contact: [
-    { art: "star", side: "right", at: .4, turn: 9 },
+    { art: "star", message: "Achievement unlocked: Good taste.", side: "right", at: .4, turn: 9, period: 5.3, phase: .88 },
   ],
 };
 
@@ -44,7 +48,7 @@ function getFloatingButton(event: Event) {
     : null;
 }
 
-export function ArcadeAtmosphere({ inactive, onPieceSfx }: { inactive: boolean; onPieceSfx: (kind: PieceSfx) => void }) {
+export function ArcadeAtmosphere({ inactive, onPieceSfx, onDiscover }: { inactive: boolean; onPieceSfx: (kind: PieceSfx) => void; onDiscover: (message: string, source: HTMLElement) => void }) {
   const layerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,7 +58,7 @@ export function ArcadeAtmosphere({ inactive, onPieceSfx }: { inactive: boolean; 
 
     const scenes = Array.from(layer.querySelectorAll<HTMLElement>("[data-scene]")).flatMap((element) => {
       const id = element.dataset.scene;
-      const section = id && portfolio.querySelector<HTMLElement>(`#${id}`);
+      const section = id && portfolio.querySelector<HTMLElement>(`#${id === "motion" ? "work" : id}`);
       if (!section) return [];
 
       return [{ element, section }];
@@ -158,6 +162,7 @@ export function ArcadeAtmosphere({ inactive, onPieceSfx }: { inactive: boolean; 
     function playButtonSound(button: HTMLButtonElement) {
       const kind = button.dataset.pieceSfx as PropArt;
       onPieceSfx(kind);
+      if (button.dataset.egg) onDiscover(button.dataset.egg, button);
     }
 
     function bounce(event: MouseEvent) {
@@ -216,6 +221,16 @@ export function ArcadeAtmosphere({ inactive, onPieceSfx }: { inactive: boolean; 
     observer.observe(portfolio);
     for (const { section } of scenes) observer.observe(section);
 
+    // Stop compositing the 3D objects for sections far outside the viewport.
+    const visibilityObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        for (const { section, element } of scenes) {
+          if (section === entry.target) element.toggleAttribute("data-offscreen", !entry.isIntersecting);
+        }
+      }
+    }, { rootMargin: "180px 0px" });
+    for (const { section } of scenes) visibilityObserver.observe(section);
+
     window.addEventListener("resize", measure);
     window.addEventListener("hashchange", measure);
     window.addEventListener("pageshow", measure);
@@ -233,6 +248,7 @@ export function ArcadeAtmosphere({ inactive, onPieceSfx }: { inactive: boolean; 
       release();
       window.cancelAnimationFrame(frame);
       observer.disconnect();
+      visibilityObserver.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("hashchange", measure);
       window.removeEventListener("pageshow", measure);
@@ -245,13 +261,13 @@ export function ArcadeAtmosphere({ inactive, onPieceSfx }: { inactive: boolean; 
       layer.removeEventListener("lostpointercapture", finishPointer);
       layer.removeEventListener("click", bounce);
     };
-  }, [inactive, onPieceSfx]);
+  }, [inactive, onPieceSfx, onDiscover]);
 
   return (
     <div className={styles.atmosphere} ref={layerRef} inert={inactive}>
       {Object.entries(decorations).map(([scene, pieces]) => (
         <div className={styles.scene} data-scene={scene} key={scene}>
-          {pieces.map(({ art, side, at, turn }, index) => {
+          {pieces.map(({ art, message, side, at, turn, period, phase, reverse }) => {
             const sprite = (
               <span className={styles.art} aria-hidden="true">
                 <PixelObject kind={art} />
@@ -261,17 +277,23 @@ export function ArcadeAtmosphere({ inactive, onPieceSfx }: { inactive: boolean; 
               <div
                 key={`${art}-${side}`}
                 className={`${styles.piece} ${styles[art]} ${styles[side]}`}
-                style={{ "--position": `${at * 100}%`, "--turn": `${turn}deg`, "--float-delay": `${-1.1 * (index + at * 4)}s` } as CSSProperties}
+                style={{
+                  "--position": `${at * 100}%`,
+                  "--turn": `${turn}deg`,
+                  "--float-period": `${period}s`,
+                  "--float-delay": `${(-period * phase).toFixed(2)}s`,
+                  "--float-direction": reverse ? "reverse" : "normal",
+                } as CSSProperties}
               >
                 <div className={pixelStyles.orbit}>
-                  <button className={styles.grab} type="button" data-floating data-piece-sfx={art} aria-label={floatingLabels[art]} title={`${floatingLabels[art]} · click or drag and release`}>
+                  <button className={styles.grab} type="button" data-floating data-piece-sfx={art} data-egg={message} aria-label={floatingLabels[art]} title={`${floatingLabels[art]} · click or drag and release`}>
                     {sprite}
                   </button>
                 </div>
               </div>
             );
           })}
-          {scene === "about" && <RoamingGhost inactive={inactive} onSound={onPieceSfx} />}
+          {scene === "about" && <RoamingGhost inactive={inactive} onSound={onPieceSfx} onDiscover={onDiscover} />}
         </div>
       ))}
     </div>

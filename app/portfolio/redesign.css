@@ -5,6 +5,37 @@
   font-display: swap;
 }
 
+.arcade-discovery-live { pointer-events: none; }
+.arcade-discovery {
+  position: fixed;
+  z-index: 70;
+  width: min(224px, calc(100vw - 24px));
+  padding: 11px 13px;
+  display: grid;
+  gap: 5px;
+  transform: translateY(-100%);
+  border: 1px solid #55e8f1a0;
+  border-radius: 10px;
+  background: #101a2cf5;
+  box-shadow: 0 9px 26px #0006, 0 0 15px #50ebf422;
+  color: #f4faff;
+  font: 500 .875rem/1.35 Inter, ui-sans-serif, system-ui, sans-serif;
+  pointer-events: none;
+  animation: arcade-secret-in .18s ease-out both;
+}
+.arcade-discovery.below { transform: none; }
+.arcade-discovery > span { color: #ffe275; font: 700 .72rem/1.4 "Portfolio Pixel", monospace; letter-spacing: .06em; }
+.arcade-discovery > strong { font-weight: 650; overflow-wrap: anywhere; }
+@keyframes arcade-secret-in { from { opacity: 0; scale: .94; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .arcade-discovery { animation: none; } }
+
+.portfolio-root :is(.portfolio-redesign, .portfolio-scene-backdrop) {
+  background:
+    radial-gradient(ellipse min(57vw, 48rem) 37rem at 4% 11rem, #421e4dba, transparent 92%),
+    radial-gradient(ellipse min(63vw, 53rem) 40rem at 100% 18rem, #263f7f90, transparent 87%),
+    linear-gradient(180deg, #111528 0, #090e1e 44rem, #080d1a 100%);
+}
+
 .portfolio-root .portfolio-redesign {
   --portfolio-content-width: 1100px;
   --portfolio-ui: Inter, ui-sans-serif, system-ui, sans-serif;
@@ -12,14 +43,10 @@
   --portfolio-text: #c7d2e5;
   --portfolio-line: #2b384e;
   --portfolio-gutter: clamp(20px, 4vw, 52px);
-  background:
-    radial-gradient(ellipse min(57vw, 48rem) 37rem at 4% 11rem, #421e4dba, transparent 92%),
-    radial-gradient(ellipse min(63vw, 53rem) 40rem at 100% 18rem, #263f7f90, transparent 87%),
-    linear-gradient(180deg, #111528 0, #090e1e 44rem, #080d1a 100%);
   font-family: var(--portfolio-ui);
 }
 
-.portfolio-root .portfolio-redesign::before {
+.portfolio-root :is(.portfolio-redesign, .portfolio-scene-backdrop)::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -74,6 +101,9 @@
 
 .portfolio-redesign .level-progress { display: none; }
 @media (min-width: 86.25rem) {
+  .portfolio-redesign .game-nav { grid-template-columns: minmax(0, 1fr) auto; }
+  .portfolio-redesign .game-nav .nav-links,
+  .portfolio-redesign .game-nav .mobile-nav-toggle { display: none; }
   .portfolio-redesign .level-progress {
     position: fixed;
     z-index: 19;

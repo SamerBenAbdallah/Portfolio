@@ -1,19 +1,25 @@
 "use client";
 
-import { type CSSProperties, type FormEvent, type WheelEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import type { ArcadeProject } from "../lib/projects/types";
 import { ProjectToolIcons } from "../lib/projects/ProjectToolIcons";
+import { MediaBrowser } from "../lib/projects/MediaBrowser";
 import type { SiteSettings } from "../lib/settings/types";
 import { ArcadeAtmosphere } from "./ArcadeAtmosphere";
 import { IllustratedArcade, illustratedArcadeImage } from "./IllustratedArcade";
 import illustratedArcadeStyles from "./IllustratedArcade.module.css";
-import { playPieceSfx, type PieceSfx } from "./pieceSfx";
+import { playGhostHopSfx, playPieceSfx, type PieceSfx } from "./pieceSfx";
 
 type UiSfx = "click" | "exit";
+type LibraryFilter = "all" | "graphic" | "motion";
 
 const defaultArcadeImage = "/assets/arcade/v2/arcade-room-v2.png";
 const portfolioSectionIds = ["about", "work", "motion", "contact"];
+const libraryPageSize = 6;
+const wipeColumns = 12;
+const wipeRows = 7;
+const wipeTiles = Array.from({ length: wipeColumns * wipeRows }, (_, index) => index);
 
 function optimizedLocalAsset(src: string) {
   if (src === "/assets/arcade/v3/samer-profile.png") return "/assets/arcade/v3/samer-profile.webp";
@@ -321,36 +327,13 @@ function CustomArtArcadeStage({
   );
 */
 
-function ProjectModal({ project, onClose }: { project: ArcadeProject; onClose: () => void }) {
+function ProjectModal({ project, onClose, onPrevious, onNext, position, total }: { project: ArcadeProject; onClose: () => void; onPrevious?: () => void; onNext?: () => void; position: number; total: number }) {
   const closeButton = useRef<HTMLButtonElement>(null);
-  const galleryRail = useRef<HTMLDivElement>(null);
-  const wheelNavigationAt = useRef(0);
-  const [activeMedia, setActiveMedia] = useState(0);
-  const selectedImage = project.images?.[activeMedia];
-  const selectedVideo = project.videos?.[activeMedia];
-  const imageCount = project.images?.length ?? 0;
-  const mediaCount = project.kind === "motion" ? project.videos?.length ?? 0 : imageCount;
-
-  const showMedia = (index: number) => {
-    if (!mediaCount) return;
-    const next = (index + mediaCount) % mediaCount;
-    setActiveMedia(next);
-    window.requestAnimationFrame(() => galleryRail.current?.querySelector<HTMLButtonElement>(`button[data-index="${next}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }));
-  };
-
-  const scrollPreview = (event: WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(event.deltaY) < 8 && Math.abs(event.deltaX) < 8) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const now = Date.now();
-    if (now - wheelNavigationAt.current < 380) return;
-    wheelNavigationAt.current = now;
-    showMedia(activeMedia + (event.deltaY + event.deltaX > 0 ? 1 : -1));
-  };
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    window.getSelection()?.removeAllRanges();
     closeButton.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -364,7 +347,7 @@ function ProjectModal({ project, onClose }: { project: ArcadeProject; onClose: (
 
   return (
     <div className="case-overlay">
-      <button className="case-backdrop" type="button" onClick={onClose} tabIndex={-1} aria-hidden="true" />
+      <button className="case-backdrop" type="button" onClick={onClose} tabIndex={-1} aria-hidden="true" data-sfx="exit" />
       <article
         className="case-modal"
         role="dialog"
@@ -372,68 +355,22 @@ function ProjectModal({ project, onClose }: { project: ArcadeProject; onClose: (
         aria-labelledby="case-title"
         style={{ "--project-accent": project.accent, "--project-secondary": project.secondary } as CSSProperties}
       >
-        <button ref={closeButton} className="case-close" type="button" onClick={onClose} aria-label="Close project case file"><span aria-hidden="true">×</span></button>
-        <div className={`case-preview ${project.kind} ${project.longform ? "longform" : ""}`}>
-          <span className="case-status">{`${project.kind === "motion" ? "MOTION FEED" : "DESIGN FILE"} // ONLINE`}</span>
-          <div
-            className={`case-preview-stage ${!project.longform && mediaCount > 1 ? "wheel-browse" : ""}`}
-            onWheel={!project.longform && mediaCount > 1 ? scrollPreview : undefined}
-          >
-            {project.kind === "graphic" && selectedImage && (
-              <img className="case-media-image" src={selectedImage.src} alt={selectedImage.alt} decoding="async" />
-            )}
-            {project.kind === "motion" && selectedVideo && (
-              // The portfolio media may be visual-only and no caption file is stored for legacy clips.
-              // eslint-disable-next-line jsx-a11y/media-has-caption
-              <video className="case-media-video" key={selectedVideo.src} controls playsInline preload="metadata" poster={selectedVideo.poster}>
-                <source src={selectedVideo.src} type="video/mp4" />
-                Your browser does not support embedded video.
-              </video>
-            )}
-          </div>
-          {project.images && project.images.length > 1 && (
-            <div className="case-gallery-shell">
-              <div className="case-gallery-nav">
-                <button className="case-gallery-arrow" type="button" onClick={() => showMedia(activeMedia - 1)} aria-label="Previous project image">‹</button>
-                <div className="case-gallery" ref={galleryRail} onWheel={scrollPreview} aria-label={`${project.title} scrollable gallery`}>
-                  {project.images.map((image, index) => (
-                    <button data-index={index} className={index === activeMedia ? "active" : ""} type="button" key={image.src} onClick={() => showMedia(index)} aria-label={`View image ${index + 1} of ${project.images?.length}`}>
-                      <img src={image.src} alt="" loading="lazy" decoding="async" /><span>{String(index + 1).padStart(2, "0")}</span>
-                    </button>
-                  ))}
-                </div>
-                <button className="case-gallery-arrow" type="button" onClick={() => showMedia(activeMedia + 1)} aria-label="Next project image">›</button>
-              </div>
-              <div className="case-gallery-meta"><strong>{String(activeMedia + 1).padStart(2, "0")} / {String(project.images.length).padStart(2, "0")}</strong><span>SCROLL · DRAG · CLICK TO EXPLORE</span></div>
-            </div>
-          )}
-          {project.videos && (
-            <div className="case-playlist" aria-label={`${project.title} video playlist`}>
-              {project.videos.map((video, index) => (
-                <button className={index === activeMedia ? "active" : ""} type="button" key={video.src} onClick={() => showMedia(index)}>
-                  <img src={video.poster} alt="" loading="lazy" decoding="async" /><span><strong>{video.title}</strong><small>{video.duration}</small></span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="case-details">
-          <p className="case-eyebrow">CASE FILE // {project.category}</p>
-          <h2 id="case-title">{project.title}</h2>
-          <p>{project.description}</p>
-          <div className="case-data-grid">
-            <div><span>TOOLS</span><ProjectToolIcons tools={project.tools} /></div>
-            <div><span>OUTPUT</span><strong>{project.deliverables.join(" / ")}</strong></div>
-          </div>
-          <a className="case-page-link" href={`/projects/${project.slug}`}>OPEN FULL CASE FILE <span>↗</span></a>
-          <div className="case-complete"><span>✓</span> REAL PROJECT MEDIA LOADED</div>
-        </div>
+        <header className={`case-header ${project.kind}`}>
+          <div><p className="case-eyebrow">CASE FILE / {project.category}</p><h2 id="case-title">{project.title}</h2></div>
+          <button ref={closeButton} className="case-close" type="button" onClick={onClose} aria-label="Close project case file"><span aria-hidden="true">×</span></button>
+        </header>
+        <MediaBrowser title={project.title} kind={project.kind} images={project.images} videos={project.videos} cover={project.kind === "motion" ? project.poster : project.thumbnail} longform={project.longform} />
+        <footer className="case-footer">
+          <ProjectToolIcons tools={project.tools} />
+          <a className="case-page-link" href={`/projects/${project.slug}`}>Open full case file <span aria-hidden="true">↗</span></a>
+          <div className="case-project-nav" aria-label="Browse projects"><span aria-live="polite">Project {position} of {total}</span><div><button type="button" disabled={!onPrevious} onClick={() => { window.getSelection()?.removeAllRanges(); onPrevious?.(); }} aria-label="Previous project">←</button><button type="button" disabled={!onNext} onClick={() => { window.getSelection()?.removeAllRanges(); onNext?.(); }} aria-label="Next project">→</button></div></div>
+        </footer>
       </article>
     </div>
   );
 }
 
-function MotionLivePreview({ src, poster }: { src: string; poster?: string }) {
+function MotionLivePreview({ src, poster, paused }: { src: string; poster?: string; paused: boolean }) {
   const previewRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -443,27 +380,51 @@ function MotionLivePreview({ src, poster }: { src: string; poster?: string }) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
     const syncPlayback = () => {
-      if (visible && !reducedMotion.matches) void preview.play().catch(() => undefined);
+      if (visible && !paused && !document.hidden && !reducedMotion.matches) {
+        if (!preview.getAttribute("src")) preview.src = src;
+        void preview.play().catch(() => undefined);
+      }
       else preview.pause();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       syncPlayback();
-    }, { rootMargin: "120px 0px", threshold: 0.12 });
+    }, { threshold: 0.12 });
 
     observer.observe(preview);
     reducedMotion.addEventListener("change", syncPlayback);
+    document.addEventListener("visibilitychange", syncPlayback);
     return () => {
       observer.disconnect();
       reducedMotion.removeEventListener("change", syncPlayback);
+      document.removeEventListener("visibilitychange", syncPlayback);
       preview.pause();
     };
-  }, [src]);
+  }, [src, paused]);
 
-  return <video ref={previewRef} className="motion-poster motion-live-preview" src={src} poster={poster} muted loop playsInline preload="none" />;
+  return <video key={src} ref={previewRef} className="motion-poster motion-live-preview" poster={poster} muted loop playsInline preload="none" />;
 }
 
-function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProject[]; settings: SiteSettings; onPieceSfx: (kind: PieceSfx) => void }) {
+function LibraryCard({ project, paused, onOpen }: { project: ArcadeProject; paused: boolean; onOpen: (project: ArcadeProject, trigger: HTMLElement) => void }) {
+  const isMotion = project.kind === "motion";
+  const clip = project.videos?.[0];
+  const cover = isMotion ? clip?.poster || project.poster : project.thumbnail || project.images?.[0]?.src;
+  return (
+    <button type="button" className={`library-card ${isMotion ? "is-motion" : ""}`} aria-label={`Open ${project.title} project`} onClick={(event) => onOpen(project, event.currentTarget)}>
+      <span className="library-art" aria-hidden="true">
+        {isMotion && clip?.src ? <MotionLivePreview src={clip.src} poster={cover} paused={paused} /> : cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <span className="library-no-cover">No preview</span>}
+        <span className="library-media-label"><span>{isMotion ? "▶" : "▧"}</span> {isMotion ? "Motion" : "Graphic"}</span>
+      </span>
+      <span className="library-card-copy">
+        <span className="library-card-title">{project.title}</span>
+        <span className="library-card-category">{project.category}</span>
+        <span className="library-card-bottom"><ProjectToolIcons tools={project.tools} /><span className="library-card-arrow" aria-hidden="true">↗</span></span>
+      </span>
+    </button>
+  );
+}
+
+function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: { projects: ArcadeProject[]; settings: SiteSettings; onPieceSfx: (kind: PieceSfx) => void; onDiscover: (message: string, source: HTMLElement) => void; entered: boolean }) {
   const data = {
     playerLabel: settings.profile.name,
     role: settings.profile.role,
@@ -480,6 +441,9 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
   const [breakingHeart, setBreakingHeart] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ArcadeProject | null>(null);
+  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>("all");
+  const [libraryLimit, setLibraryLimit] = useState(libraryPageSize);
+  const libraryFilterRef = useRef<LibraryFilter>("all");
   const [contactStatus, setContactStatus] = useState("");
   const [contactBusy, setContactBusy] = useState(false);
   const contactOpenedAt = useRef(0);
@@ -493,6 +457,11 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
   const currentLevel = Math.min(activeSection, portfolioSectionIds.length - 1);
   const graphicProjects = projects.filter((project) => project.kind === "graphic");
   const motionProjects = projects.filter((project) => project.kind === "motion");
+  // Mix both disciplines in the default feed, respecting the CMS order within each.
+  const allLibraryProjects = Array.from({ length: Math.max(graphicProjects.length, motionProjects.length) }, (_, index) => [graphicProjects[index], motionProjects[index]].filter((project): project is ArcadeProject => Boolean(project))).flat();
+  const libraryProjects = libraryFilter === "graphic" ? graphicProjects : libraryFilter === "motion" ? motionProjects : allLibraryProjects;
+  const visibleProjects = libraryProjects.slice(0, libraryLimit);
+  const selectedProjectIndex = selectedProject ? libraryProjects.findIndex((project) => project.id === selectedProject.id) : -1;
 
   function animateHeartLevel() {
     const current = heartLevelRef.current;
@@ -539,23 +508,45 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
     if (closeMenu) setMobileMenuOpen(false);
   };
 
+  const changeLibraryFilter = (filter: LibraryFilter) => {
+    if (libraryFilterRef.current !== filter) {
+      libraryFilterRef.current = filter;
+      setLibraryFilter(filter);
+      setLibraryLimit(libraryPageSize);
+    }
+  };
+
+  const navigateSection = (index: number) => {
+    if (index === 1) changeLibraryFilter("all");
+    if (index === 2) changeLibraryFilter("motion");
+    visitSection(index);
+  };
+
+  const selectLibraryFilter = (filter: LibraryFilter) => {
+    changeLibraryFilter(filter);
+    visitSection(filter === "motion" ? 2 : 1);
+    window.history.replaceState(null, "", filter === "motion" ? "#motion" : "#work");
+  };
+
   const openProject = (project: ArcadeProject, trigger: HTMLElement) => {
     lastProjectTrigger.current = trigger;
     setSelectedProject(project);
   };
 
-  const closeProject = () => {
+  const closeProject = useCallback(() => {
     setSelectedProject(null);
-    window.setTimeout(() => lastProjectTrigger.current?.focus(), 0);
-  };
+    window.setTimeout(() => lastProjectTrigger.current?.focus({ preventScroll: true }), 0);
+  }, [setSelectedProject]);
 
   useEffect(() => {
-    contactOpenedAt.current = Date.now();
+    if (!entered) return;
+    // Measure the time the contact form becomes available, not the render time.
+    const contactReadyTimer = window.setTimeout(() => { contactOpenedAt.current = Date.now(); }, 0);
     const sectionIds = [...portfolioSectionIds, "finish"];
     let scrollFrame = 0;
     const syncSectionFromHash = () => {
       const index = sectionIds.indexOf(window.location.hash.slice(1));
-      if (index >= 0) visitSection(index);
+      if (index >= 0) navigateSection(index);
     };
     const syncSectionFromScroll = () => {
       if (scrollFrame) return;
@@ -565,7 +556,8 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
         let nextSection = 0;
         sectionIds.forEach((id, index) => {
           const section = document.getElementById(id);
-          if (section && section.getBoundingClientRect().top <= anchor) nextSection = index;
+          if (index === 2) return; // Motion is a filter within the same library now.
+          if (section && section.getBoundingClientRect().top <= anchor) nextSection = index === 1 && libraryFilterRef.current === "motion" ? 2 : index;
         });
         if (window.scrollY <= 8) nextSection = 0;
         visitSection(nextSection, false);
@@ -578,13 +570,14 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
     window.addEventListener("scroll", syncSectionFromScroll, { passive: true });
     window.addEventListener("resize", syncSectionFromScroll);
     return () => {
+      window.clearTimeout(contactReadyTimer);
       if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
       if (heartBreakTimer.current !== null) window.clearTimeout(heartBreakTimer.current);
       window.removeEventListener("hashchange", syncSectionFromHash);
       window.removeEventListener("scroll", syncSectionFromScroll);
       window.removeEventListener("resize", syncSectionFromScroll);
     };
-  }, []);
+  }, [entered]);
 
   const submitContact = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -627,7 +620,7 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
         <a href="#about" className="brand" aria-label={`${data.playerLabel} — About`} onClick={() => visitSection(0)}><img className="brand-mark" src={data.brandMark} alt="" /></a>
         <div id="portfolio-navigation" className={`nav-links ${mobileMenuOpen ? "is-open" : ""}`}>
           {data.navigation.map((item, index) => (
-            <a key={portfolioSectionIds[index]} className={index === currentLevel ? "active" : ""} href={`#${portfolioSectionIds[index]}`} aria-current={index === currentLevel ? "location" : undefined} onClick={() => visitSection(index)}>{item}</a>
+            <a key={portfolioSectionIds[index]} className={index === currentLevel ? "active" : ""} href={`#${portfolioSectionIds[index]}`} aria-current={index === currentLevel ? "location" : undefined} onClick={() => navigateSection(index)}>{item}</a>
           ))}
         </div>
         <button className="mobile-nav-toggle" type="button" aria-controls="portfolio-navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((current) => !current)}>
@@ -654,7 +647,7 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
             href={`#${portfolioSectionIds[index]}`}
             className={index <= currentLevel ? "is-reached" : undefined}
             aria-current={index === currentLevel ? "location" : undefined}
-            onClick={() => visitSection(index)}
+            onClick={() => navigateSection(index)}
           >
             <span>{label}</span>
           </a>
@@ -668,7 +661,7 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
             <h1 id="about-heading" tabIndex={-1}><strong>{data.playerLabel}</strong></h1>
             <p className="profile-role">{data.role}</p>
             <p className="bio">{data.about}</p>
-            <a className="work-button" href="#work" onClick={() => visitSection(1)}>{settings.profile.workButtonLabel}</a>
+            <a className="work-button" href="#work" onClick={() => navigateSection(1)}>{settings.profile.workButtonLabel}</a>
           </div>
           <figure className="profile-panel">
             <img src={data.profileImage} alt={`Portrait of ${data.playerLabel}`} decoding="async" />
@@ -680,43 +673,32 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
         </div>
       </section>
 
-      <section className="portfolio-level work-level" id="work" aria-labelledby="work-heading">
+      <section className={`portfolio-level work-level game-library ${libraryFilter === "motion" ? "library-motion" : ""}`} id="work" aria-labelledby="work-heading">
+        <span id="motion" className="library-motion-anchor" aria-hidden="true" />
         <div className="level-shell">
-          <header className="level-heading">
-            <p className="editorial-kicker">{settings.sections.graphicLevelLabel}<span>{settings.sections.graphicArchiveLabel}</span></p>
-            <h2 id="work-heading">{settings.sections.graphicHeadingAccent} {settings.sections.graphicHeadingRest}</h2>
-            <p className="level-intro">{settings.sections.graphicIntro}</p>
+          <header className="library-heading">
+            <p className="editorial-kicker">{libraryFilter === "motion" ? settings.sections.motionLevelLabel : settings.sections.graphicLevelLabel}<span>{settings.sections.libraryArchiveLabel}</span></p>
+            <h2 id="work-heading">{settings.sections.libraryHeadingAccent} <em>{settings.sections.libraryHeadingRest}</em></h2>
+            <p className="library-intro">{settings.sections.libraryIntro}</p>
           </header>
-          <div className="project-grid">
-            {graphicProjects.map((project, index) => (
-              <div className={`project-card card-${(index % 3) + 1} ${index === 0 ? "featured-project" : ""}`} key={project.id} style={{ "--project-accent": project.accent, "--project-secondary": project.secondary } as CSSProperties} role="button" tabIndex={0} aria-label={`View ${project.title} project`} onClick={(event) => openProject(project, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openProject(project, event.currentTarget); } }}>
-                <div className="project-art" aria-hidden="true"><img className="project-thumbnail" src={project.thumbnail} alt="" loading="lazy" decoding="async" /></div>
-                <div className="project-copy"><p>{project.category}</p><h3>{project.title}</h3><span>{project.description}</span><div className="project-tools"><ProjectToolIcons tools={project.tools} /></div></div>
-              </div>
-            ))}
-            {!graphicProjects.length && <p className="arcade-empty-state">NO GRAPHIC CASE FILES PUBLISHED // CHECK BACK SOON</p>}
+          <div className="library-toolbar">
+            <div className="library-filters" role="group" aria-label="Filter projects">
+              {([
+                ["all", "All projects", projects.length],
+                ["graphic", "Graphic", graphicProjects.length],
+                ["motion", "Motion", motionProjects.length],
+              ] as const).map(([filter, label, count]) => <button key={filter} className={`library-filter ${filter === "motion" ? "motion-filter" : ""}`} type="button" aria-pressed={libraryFilter === filter} onClick={() => selectLibraryFilter(filter)}>{label}<span>{count}</span></button>)}
+            </div>
+            <span className="library-results" aria-live="polite">{libraryProjects.length} {libraryProjects.length === 1 ? "project" : "projects"}</span>
           </div>
-        </div>
-      </section>
-
-      <section className="portfolio-level motion-level" id="motion" aria-labelledby="motion-heading">
-        <div className="level-shell">
-          <header className="level-heading">
-            <p className="editorial-kicker">{settings.sections.motionLevelLabel}<span>{settings.sections.motionArchiveLabel}</span></p>
-            <h2 id="motion-heading">{settings.sections.motionHeadingAccent} {settings.sections.motionHeadingRest}</h2>
-            <p className="level-intro">{settings.sections.motionIntro}</p>
-          </header>
-          <div className="motion-grid">
-            {motionProjects.map((project, index) => (
-              <div className={`motion-card ${project.featured || index === 0 ? "featured" : ""}`} key={project.id} style={{ "--project-accent": project.accent, "--project-secondary": project.secondary } as CSSProperties} role="button" tabIndex={0} aria-label={`Watch ${project.title} project`} onClick={(event) => openProject(project, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openProject(project, event.currentTarget); } }}>
-                <div className="motion-screen" aria-hidden="true">
-                  {project.videos?.[0]?.src ? <MotionLivePreview src={project.videos[0].src} poster={project.videos[0].poster || project.poster} /> : <img className="motion-poster" src={project.poster} alt="" loading="lazy" decoding="async" />}
-                </div>
-                <div className="motion-copy"><p>{project.category}</p><h3>{project.title}</h3><span>{project.description}</span><div className="project-tools"><ProjectToolIcons tools={project.tools} /></div></div>
-              </div>
-            ))}
-            {!motionProjects.length && <p className="arcade-empty-state">NO MOTION CASE FILES PUBLISHED // CHECK BACK SOON</p>}
+          <div className="library-grid">
+            {visibleProjects.map((project) => <LibraryCard key={project.id} project={project} paused={selectedProject !== null || mobileMenuOpen} onOpen={openProject} />)}
+            {!libraryProjects.length && <p className="library-empty">No projects published in this category yet. Check back soon.</p>}
           </div>
+          <footer className="library-footer">
+            {libraryProjects.length > visibleProjects.length && <button type="button" className="library-more" onClick={() => setLibraryLimit((limit) => limit + libraryPageSize)}>Load more <span aria-hidden="true">↓</span></button>}
+            <span aria-live="polite">Showing {visibleProjects.length} of {libraryProjects.length}</span>
+          </footer>
         </div>
       </section>
 
@@ -752,8 +734,8 @@ function AboutSection({ projects, settings, onPieceSfx }: { projects: ArcadeProj
       <button className="back-to-top" type="button" onClick={() => { visitSection(0); window.history.replaceState(null, "", "#about"); document.getElementById("about")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="Back to top">
         <span aria-hidden="true">↑</span>
       </button>
-      <ArcadeAtmosphere inactive={selectedProject !== null || mobileMenuOpen} onPieceSfx={onPieceSfx} />
-      {selectedProject && <ProjectModal project={selectedProject} onClose={closeProject} />}
+      {entered && <ArcadeAtmosphere inactive={selectedProject !== null || mobileMenuOpen} onPieceSfx={onPieceSfx} onDiscover={onDiscover} />}
+      {selectedProject && <ProjectModal key={selectedProject.id} project={selectedProject} onClose={closeProject} position={selectedProjectIndex + 1} total={libraryProjects.length} onPrevious={selectedProjectIndex > 0 ? () => setSelectedProject(libraryProjects[selectedProjectIndex - 1]) : undefined} onNext={selectedProjectIndex >= 0 && selectedProjectIndex < libraryProjects.length - 1 ? () => setSelectedProject(libraryProjects[selectedProjectIndex + 1]) : undefined} />}
     </main>
   );
 }
@@ -763,12 +745,17 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
   const cursor = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [started, setStarted] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [discovery, setDiscovery] = useState<{ text: string; left: number; top: number; below: boolean; id: number } | null>(null);
+  const discoveryTimer = useRef<number | null>(null);
+  const discoveryId = useRef(0);
   const [countdown, setCountdown] = useState("");
   const [sfxOn, setSfxOn] = useState(false);
   const confirmContextRef = useRef<AudioContext | null>(null);
   const introMusicGainRef = useRef<GainNode | null>(null);
   const introTrackRef = useRef<HTMLAudioElement | null>(null);
-  const portalRef = useRef<HTMLDivElement>(null);
+  const wipeRef = useRef<HTMLDivElement>(null);
+  const entryTimeline = useRef<gsap.core.Timeline | null>(null);
   // Keep intentionally uploaded artwork available as an admin override.
   const useIllustratedArcade = [illustratedArcadeImage, defaultArcadeImage, "/assets/arcade/v2/arcade-room-v2.webp"].includes(settings.homepage.arcadeImage);
 
@@ -809,11 +796,47 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
   }, []);
 
   const onPieceSfx = useCallback((kind: PieceSfx) => {
-    const audio = confirmContextRef.current;
-    if (!settings.audio.enabled || !sfxOn || !audio || audio.state === "closed") return;
+    if (!settings.audio.enabled) return;
+    let audio = confirmContextRef.current;
+    // A click on an intro object is a user gesture, so it can unlock browser audio.
+    // If the visitor has already switched SFX off, keep that preference.
+    if (!audio) {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      audio = new AudioContextClass();
+      confirmContextRef.current = audio;
+      setSfxOn(true);
+    } else if (!sfxOn || audio.state === "closed") return;
     if (audio.state !== "running") void audio.resume().catch(() => {});
     playPieceSfx(audio, kind, settings.audio.volume);
-  }, [settings.audio.enabled, settings.audio.volume, sfxOn]);
+  }, [settings.audio.enabled, settings.audio.volume, sfxOn, setSfxOn]);
+
+  const onGhostHop = (index: number) => {
+    const audio = confirmContextRef.current;
+    if (entered || !settings.audio.enabled || !sfxOn || !audio || document.hidden) return;
+    playGhostHopSfx(audio, index, settings.audio.volume);
+  };
+
+  const onDiscover = useCallback((message: string, source: HTMLElement) => {
+    const rect = source.getBoundingClientRect();
+    const width = Math.min(224, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2));
+    const below = rect.top < 105;
+    const top = below ? Math.min(window.innerHeight - 90, rect.bottom + 10) : Math.min(window.innerHeight - 12, rect.top - 10);
+    if (discoveryTimer.current !== null) window.clearTimeout(discoveryTimer.current);
+    setDiscovery({ text: message, left, top, below, id: ++discoveryId.current });
+    discoveryTimer.current = window.setTimeout(() => setDiscovery(null), 4000);
+  }, [setDiscovery]);
+
+  useEffect(() => {
+    const dismiss = () => { if (discoveryTimer.current !== null) window.clearTimeout(discoveryTimer.current); setDiscovery(null); };
+    window.addEventListener("scroll", dismiss, { passive: true });
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("scroll", dismiss);
+      window.removeEventListener("resize", dismiss);
+      if (discoveryTimer.current !== null) window.clearTimeout(discoveryTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!sfxOn) return;
@@ -865,6 +888,8 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
     }, root);
 
     return () => {
+      entryTimeline.current?.kill();
+      entryTimeline.current = null;
       ctx.revert();
       const audio = confirmContextRef.current;
       if (introTrackRef.current) {
@@ -943,6 +968,8 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
 
   const startGame = () => {
     if (!ready || started) return;
+    setDiscovery(null);
+    window.history.replaceState(null, "", "#about");
     setStarted(true);
     if (settings.audio.enabled) {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -969,37 +996,44 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
         if (audio && audio.state !== "closed") playWhooshSfx(audio, settings.audio.volume);
       }, [], "+=0.65");
 
-    const portal = portalRef.current;
-    const screen = root.current?.querySelector(".machine-screen")?.getBoundingClientRect();
-    const stage = root.current?.querySelector(".arcade-stage")?.getBoundingClientRect();
-    const expandGrid = !reduced && portal && screen && stage;
+    entryTimeline.current = timeline;
+    const wipe = wipeRef.current;
+    const useWipe = !reduced && wipe !== null;
 
-    if (expandGrid) {
-      const inset = [
-        screen.top - stage.top,
-        stage.right - screen.right,
-        stage.bottom - screen.bottom,
-        screen.left - stage.left,
-      ].map((value) => `${Math.max(0, value)}px`).join(" ");
-      timeline.fromTo(portal,
-        { autoAlpha: 0, clipPath: `inset(${inset} round 21px)`, backgroundSize: "24px 24px, 24px 24px, auto" },
-        { autoAlpha: 1, clipPath: "inset(0px 0px 0px 0px round 0px)", backgroundSize: "96px 96px, 96px 96px, auto", duration: .62, ease: "power3.inOut" },
-        "+=0.48");
+    if (useWipe) {
+      const tiles = Array.from(wipe.children);
+      const waveDelay = (index: number, reverse = false) => {
+        const column = index % wipeColumns;
+        const row = Math.floor(index / wipeColumns);
+        return (reverse ? wipeColumns - 1 - column : column) * .025 + row * .018;
+      };
+
+      timeline.set(wipe, { visibility: "visible" }, "+=0.44")
+        .to(tiles, { opacity: 1, duration: .075, stagger: (index) => waveDelay(index), ease: "steps(1)" })
+        // Switch screens only after the mosaic fully covers the cabinet.
+        .set(".arcade-stage", { display: "none" })
+        .set(".about-level", { display: "block", autoAlpha: 1 })
+        .addLabel("about-reveal", "+=0.07")
+        .to(tiles, { opacity: 0, duration: .075, stagger: (index) => waveDelay(index, true), ease: "steps(1)" }, "about-reveal")
+        .set(wipe, { visibility: "hidden" });
     } else {
-      timeline.to(".arcade-stage", { scale: reduced ? 1 : 1.08, autoAlpha: 0, duration: reduced ? .25 : .58, ease: "power3.in" }, "+=0.52");
+      timeline.to(".arcade-stage", { scale: reduced ? 1 : 1.08, autoAlpha: 0, duration: reduced ? .25 : .58, ease: "power3.in" }, "+=0.52")
+        .set(".arcade-stage", { display: "none" })
+        .set(".about-level", { display: "block", autoAlpha: 1 });
     }
 
-    timeline.set(".arcade-stage", { display: "none" })
-      .set(".about-level", { display: "block", autoAlpha: 1 });
-    if (expandGrid) timeline.to(portal, { autoAlpha: 0, duration: .55, ease: "power2.out" });
+    const finishEntry = () => {
+      document.body.style.overflow = "auto";
+      window.history.replaceState(null, "", "#about");
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      root.current?.querySelector<HTMLElement>("#about-heading")?.focus({ preventScroll: true });
+      setEntered(true);
+    };
     timeline.fromTo(".about-grid > *",
-      { y: reduced ? 0 : 24, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, stagger: .09, duration: reduced ? .2 : .52, ease: "power3.out", onComplete: () => {
-        document.body.style.overflow = "auto";
-        window.scrollTo(0, 0);
-        root.current?.querySelector<HTMLElement>("#about-heading")?.focus({ preventScroll: true });
-      } },
-      expandGrid ? "<0.08" : ">");
+      { y: reduced || useWipe ? 0 : 24, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, stagger: useWipe ? 0 : .09, duration: reduced || useWipe ? .2 : .52, ease: "power3.out" },
+      useWipe ? "about-reveal" : ">")
+      .call(finishEntry);
   };
 
   const toggleSfx = () => {
@@ -1017,16 +1051,19 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
         <span className="arcade-cursor-ping" />
         <img className="arcade-pointer" src="/assets/arcade/icons/pixel-arrow-cursor-bw.png" alt="" />
       </div>
-      {useIllustratedArcade ? (
+      {!entered && (useIllustratedArcade ? (
         <>
-          <IllustratedArcade countdown={countdown} ready={ready} started={started} onStart={startGame} settings={settings.homepage} />
-          <div ref={portalRef} className={illustratedArcadeStyles.portal} aria-hidden="true" />
+          <IllustratedArcade countdown={countdown} ready={ready} started={started} onStart={startGame} settings={settings.homepage} onDiscover={onDiscover} onPieceSfx={onPieceSfx} onGhostHop={onGhostHop} />
+          <div ref={wipeRef} className={illustratedArcadeStyles.pixelWipe} aria-hidden="true" style={{ "--wipe-cols": wipeColumns, "--wipe-rows": wipeRows } as CSSProperties}>
+            {wipeTiles.map((index) => <span key={index} />)}
+          </div>
         </>
       ) : (
         <CustomArtArcadeStage countdown={countdown} ready={ready} started={started} onStart={startGame} settings={settings.homepage} />
-      )}
+      ))}
 
-      <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} />
+      <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} onDiscover={onDiscover} entered={entered} />
+      <div className="arcade-discovery-live" role="status" aria-live="polite" aria-atomic="true">{discovery && <div key={discovery.id} className={`arcade-discovery ${discovery.below ? "below" : ""}`} style={{ left: discovery.left, top: discovery.top }}><span>✦ SECRET FOUND</span><strong>{discovery.text}</strong></div>}</div>
 
       {settings.audio.enabled && <div className="audio-controls" aria-label="Website audio controls">
         <button className={`audio-control sfx-toggle ${sfxOn ? "is-on" : ""}`} onClick={toggleSfx} aria-pressed={sfxOn} aria-label={`Interface sound effects ${sfxOn ? "on" : "off"}`} title={`Sound effects ${sfxOn ? "on" : "off"}`}>

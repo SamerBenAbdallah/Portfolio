@@ -1,9 +1,10 @@
 .anchor {
-  --ghost-hit-area: 58px;
-  --model-size: 46px;
+  --ghost-hit-area: 72px;
+  --model-size: 61px;
   --ghost-glow: #5df7ff;
-  --float-period: 7.8s;
-  --float-delay: -1.6s;
+  --float-period: 8.4s;
+  --float-delay: -4.17s;
+  --float-direction: reverse;
   position: absolute;
   z-index: 1;
   top: 28%;
@@ -117,11 +118,14 @@
   100% { opacity: 0; scale: 1.27; }
 }
 
+@media (min-width: 86.25rem) {
+  .anchor { right: calc(var(--outer-gutter) - 42px); --orbit-x: 10px; }
+}
 @media (max-width: 77.5rem) {
-  .anchor { --ghost-hit-area: 44px; --model-size: 35px; --orbit-x: 7px; --orbit-y: 25px; right: 8px; }
+  .anchor { --ghost-hit-area: 55px; --model-size: 45px; --orbit-x: 7px; --orbit-y: 25px; right: 7px; }
 }
 @media (max-width: 46rem) {
-  .anchor { --model-size: 28px; --orbit-x: 4px; --orbit-y: 18px; right: max(5px, env(safe-area-inset-right)); }
+  .anchor { --ghost-hit-area: 48px; --model-size: 37px; --orbit-x: 4px; --orbit-y: 18px; right: max(4px, env(safe-area-inset-right)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ghost, .ghost[data-grabbed] { transition: none; }

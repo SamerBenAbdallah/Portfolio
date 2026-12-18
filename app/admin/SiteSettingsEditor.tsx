@@ -160,6 +160,12 @@ export function SiteSettingsEditor({ initialSettings }: { initialSettings: SiteS
             {settings.sections.navigation.map((label, index) => <label className="admin-field" key={index}><span>Navigation label {index + 1}</span><input value={label} onChange={(event) => patch("sections", { navigation: settings.sections.navigation.map((item, itemIndex) => itemIndex === index ? event.target.value : item) as SiteSettings["sections"]["navigation"] })} /></label>)}
             <label className="admin-field"><span>Profile level label</span><input value={settings.sections.profileLevelLabel} onChange={(event) => patch("sections", { profileLevelLabel: event.target.value })} /></label>
             <label className="admin-field"><span>Profile archive label</span><input value={settings.sections.profileArchiveLabel} onChange={(event) => patch("sections", { profileArchiveLabel: event.target.value })} /></label>
+            <div className="admin-section-group wide"><h3>Game Library</h3><div className="admin-form-grid">
+              <label className="admin-field"><span>Archive label</span><input value={settings.sections.libraryArchiveLabel} onChange={(event) => patch("sections", { libraryArchiveLabel: event.target.value })} /></label>
+              <label className="admin-field"><span>Heading</span><input value={settings.sections.libraryHeadingAccent} onChange={(event) => patch("sections", { libraryHeadingAccent: event.target.value })} /></label>
+              <label className="admin-field"><span>Highlighted heading</span><input value={settings.sections.libraryHeadingRest} onChange={(event) => patch("sections", { libraryHeadingRest: event.target.value })} /></label>
+              <label className="admin-field wide"><span>Introduction</span><textarea value={settings.sections.libraryIntro} onChange={(event) => patch("sections", { libraryIntro: event.target.value })} /></label>
+            </div></div>
             {(["graphic", "motion", "contact"] as const).map((sectionName) => {
               const prefix = sectionName[0].toUpperCase() + sectionName.slice(1);
               const levelKey = `${sectionName}LevelLabel` as keyof SiteSettings["sections"];

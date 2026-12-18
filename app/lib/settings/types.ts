@@ -36,6 +36,10 @@ export type SiteSettings = {
     navigation: [string, string, string, string];
     profileLevelLabel: string;
     profileArchiveLabel: string;
+    libraryArchiveLabel: string;
+    libraryHeadingAccent: string;
+    libraryHeadingRest: string;
+    libraryIntro: string;
     graphicLevelLabel: string;
     graphicArchiveLabel: string;
     graphicEyebrow: string;
@@ -120,6 +124,10 @@ export const defaultSiteSettings: SiteSettings = {
     navigation: ["ABOUT", "WORK", "MOTION", "CONTACT"],
     profileLevelLabel: "LEVEL 01",
     profileArchiveLabel: "PLAYER PROFILE",
+    libraryArchiveLabel: "WORK",
+    libraryHeadingAccent: "GAME",
+    libraryHeadingRest: "LIBRARY",
+    libraryIntro: "A collection of my graphic and motion design projects.",
     graphicLevelLabel: "LEVEL 02",
     graphicArchiveLabel: "DESIGN ARCHIVE",
     graphicEyebrow: "SELECT A CASE FILE",
@@ -247,6 +255,10 @@ export function normalizeSiteSettings(value: unknown): SiteSettings {
       navigation: defaults.sections.navigation.map((item, index) => text(nav[index], item, 30)) as [string, string, string, string],
       profileLevelLabel: text(sections.profileLevelLabel, defaults.sections.profileLevelLabel, 40),
       profileArchiveLabel: text(sections.profileArchiveLabel, defaults.sections.profileArchiveLabel, 80),
+      libraryArchiveLabel: text(sections.libraryArchiveLabel, defaults.sections.libraryArchiveLabel, 80),
+      libraryHeadingAccent: text(sections.libraryHeadingAccent, defaults.sections.libraryHeadingAccent, 80),
+      libraryHeadingRest: text(sections.libraryHeadingRest, defaults.sections.libraryHeadingRest, 80),
+      libraryIntro: text(sections.libraryIntro, defaults.sections.libraryIntro, 500),
       graphicLevelLabel: text(sections.graphicLevelLabel, defaults.sections.graphicLevelLabel, 40),
       graphicArchiveLabel: text(sections.graphicArchiveLabel, defaults.sections.graphicArchiveLabel, 80),
       graphicEyebrow: text(sections.graphicEyebrow, defaults.sections.graphicEyebrow, 100),

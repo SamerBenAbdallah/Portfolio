@@ -1,8 +1,10 @@
 import { isSupabaseConfigured } from "../supabase/config";
+import { cache } from "react";
 import { createClient } from "../supabase/server";
 import { defaultSiteSettings, normalizeSiteSettings, type SiteSettings } from "./types";
 
-export async function getSiteSettings(): Promise<SiteSettings> {
+// Metadata and the page share the same settings read during a server render.
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   if (!isSupabaseConfigured()) return normalizeSiteSettings(defaultSiteSettings);
   try {
     const supabase = await createClient();
@@ -13,7 +15,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     console.error("Supabase site settings fetch failed; serving safe defaults.", error);
     return normalizeSiteSettings(defaultSiteSettings);
   }
-}
+});
 
 export async function getAdminSiteSettings() {
   const supabase = await createClient();

@@ -42,3 +42,25 @@ export function playPieceSfx(context: AudioContext, kind: PieceSfx, siteVolume: 
     oscillator.stop(end + .008);
   }
 }
+
+// The shelf ghosts each sing one note of a small ascending arcade arpeggio.
+// Warm, rounded sine notes with a gentle attack and release.
+export function playGhostHopSfx(context: AudioContext, index: number, siteVolume: number) {
+  const notes = [349.23, 440, 523.25, 587.33, 698.46];
+  const frequency = notes[index];
+  const volume = Math.min(.018, Math.max(0, siteVolume * .035));
+  if (!frequency || !volume || context.state !== "running") return;
+  // The CSS hop starts its upward movement at 6% of its 2.9s cycle.
+  const now = context.currentTime + .174;
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(frequency, now);
+  envelope.gain.setValueAtTime(.0001, now);
+  envelope.gain.linearRampToValueAtTime(volume, now + .045);
+  envelope.gain.exponentialRampToValueAtTime(.0001, now + .26);
+  oscillator.connect(envelope).connect(context.destination);
+  oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+  oscillator.start(now);
+  oscillator.stop(now + .27);
+}

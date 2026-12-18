@@ -7,7 +7,7 @@ import styles from "./RoamingGhost.module.css";
 
 const ghostLines = ["Boo! Found my favorite spot.", "I’d wave, but I’m all pixels."] as const;
 
-export function RoamingGhost({ inactive, onSound }: { inactive: boolean; onSound: (kind: "cyanGhost") => void }) {
+export function RoamingGhost({ inactive, onSound, onDiscover }: { inactive: boolean; onSound: (kind: "cyanGhost") => void; onDiscover: (message: string, source: HTMLElement) => void }) {
   const ghostRef = useRef<HTMLDivElement>(null);
   const catchCount = useRef(0);
   const hideMessageTimer = useRef<number>(0);
@@ -113,7 +113,10 @@ export function RoamingGhost({ inactive, onSound }: { inactive: boolean; onSound
       if (event.type === "pointerup") {
         move(event);
         followPointer();
-        if (held.dragged) onSound("cyanGhost");
+        if (held.dragged) {
+          onSound("cyanGhost");
+          onDiscover("Whoa! I thought I was floating.", button);
+        }
       }
       release();
     };
@@ -150,7 +153,7 @@ export function RoamingGhost({ inactive, onSound }: { inactive: boolean; onSound
       button.removeEventListener("lostpointercapture", finishPointer);
       button.removeEventListener("click", suppressDragClick, true);
     };
-  }, [inactive, onSound]);
+  }, [inactive, onSound, onDiscover]);
 
   useEffect(() => () => window.clearTimeout(hideMessageTimer.current), []);
 
@@ -159,12 +162,13 @@ export function RoamingGhost({ inactive, onSound }: { inactive: boolean; onSound
     setReaction(null);
   }
 
-  function catchGhost() {
+  function catchGhost(source: HTMLElement) {
     onSound("cyanGhost");
     const id = catchCount.current++;
     window.clearTimeout(hideMessageTimer.current);
     setCaught(true);
     setReaction({ id, text: ghostLines[id % ghostLines.length] });
+    onDiscover(ghostLines[id % ghostLines.length], source);
     hideMessageTimer.current = window.setTimeout(() => setReaction(null), 5000);
   }
 
@@ -178,7 +182,7 @@ export function RoamingGhost({ inactive, onSound }: { inactive: boolean; onSound
         data-piece-sfx="cyanGhost"
         aria-label="Catch the arcade ghost"
         title="Drag and release, or tap to catch"
-        onClick={catchGhost}
+        onClick={(event) => catchGhost(event.currentTarget)}
         onKeyDown={(event) => { if (event.key === "Escape") dismissReaction(); }}
       >
         <span className={styles.sprite} data-hopping={reaction !== null} key={reaction ? `sprite-${reaction.id}` : "sprite"} aria-hidden="true">
@@ -187,15 +191,6 @@ export function RoamingGhost({ inactive, onSound }: { inactive: boolean; onSound
         {reaction && <span className={styles.burst} key={`burst-${reaction.id}`} aria-hidden="true" />}
       </button>
       {!caught && <span className={styles.hint} aria-hidden="true"><span>Catch me</span></span>}
-      <span
-        className={styles.message}
-        role="status"
-        aria-atomic="true"
-        data-speaking={reaction !== null}
-        id="roaming-ghost-message"
-      >
-        {reaction?.text}
-      </span>
       </div>
       </div>
     </div>
