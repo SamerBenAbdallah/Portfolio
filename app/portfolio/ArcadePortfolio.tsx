@@ -750,7 +750,6 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
 export function ArcadePortfolio({ projects, settings, dataReady = true }: { projects: ArcadeProject[]; settings: SiteSettings; dataReady?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
   const [loadedArtwork, setLoadedArtwork] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
   const [entered, setEntered] = useState(false);
@@ -901,7 +900,6 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
         .fromTo(".machine-screen", { filter: "brightness(1.45)" }, { filter: "brightness(1)", duration: reduced ? .1 : .4 });
       const controlNodes = root.current?.querySelectorAll(".start-hint, .audio-controls");
       if (controlNodes?.length) intro.fromTo(controlNodes, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.28 }, "-=0.1");
-      intro.call(() => setReady(true));
     }, root);
 
     return () => {
@@ -989,7 +987,7 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
     window.history.replaceState(null, "", "#about");
     setEntryArtwork(introSettings);
     setStarted(true);
-    setCountdown("READY?");
+    setCountdown("BOOTING");
     if (settings.audio.enabled) {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const audio = confirmContextRef.current ?? new AudioContextClass();
@@ -1002,9 +1000,8 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
     const timeline = gsap.timeline()
       .to(".machine-screen", { scale: 0.985, duration: 0.08 })
       .to(".machine-screen", { scale: 1, duration: 0.1 })
-      .call(() => setCountdown("3"), [], "+=0.65")
-      .call(() => setCountdown("2"), [], "+=0.65")
-      .call(() => setCountdown("1"), [], "+=0.65")
+      .call(() => setCountdown("LINKING"), [], "+=0.65")
+      .call(() => setCountdown("SYNCING"), [], "+=0.65")
       .call(() => setEntryRequested(true), [], "+=0.65");
     entryTimeline.current = timeline;
   };
@@ -1015,12 +1012,13 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
     if (!entryRequested || !dataReady || entered) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timeline = gsap.timeline()
+      .call(() => setCountdown("VERIFYING"))
       .call(() => {
         setCountdown("GO");
         fadeOutIntroAudio();
         const audio = confirmContextRef.current;
         if (audio && audio.state !== "closed") playWhooshSfx(audio, settings.audio.volume);
-      });
+      }, [], "+=0.65");
     entryTimeline.current = timeline;
     const wipe = wipeRef.current;
     const useWipe = !reduced && wipe !== null;
@@ -1089,8 +1087,7 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
       ))}
 
       <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} onDiscover={onDiscover} entered={entered} />
-      {!entered && !artworkReady && <div className="arcade-boot" role="status" aria-label="Starting arcade"><div className="arcade-boot-inner"><img src="/assets/arcade/player01-mascot.webp" alt="" width={82} height={82} /><span>PLAYER 01</span><strong>Booting arcade</strong><div className="arcade-boot-pixels" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <i key={index} style={{ "--boot-delay": `${index * 85}ms` } as CSSProperties} />)}</div></div></div>}
-      {artworkReady && ready && !dataReady && <span className="arcade-connecting" role="status">Connecting…</span>}
+      {!entered && !artworkReady && <div className="arcade-boot" role="status" aria-label="Starting arcade"><div className="arcade-boot-inner"><div className="arcade-boot-pixels" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <i key={index} style={{ "--boot-delay": `${index * 85}ms` } as CSSProperties} />)}</div></div></div>}
       <div className="arcade-discovery-live" role="status" aria-live="polite" aria-atomic="true">{discovery && <div key={discovery.id} className={`arcade-discovery ${discovery.below ? "below" : ""}`} style={{ left: discovery.left, top: discovery.top }}><span>✦ SECRET FOUND</span><strong>{discovery.text}</strong></div>}</div>
 
       {settings.audio.enabled && <div className="audio-controls" aria-label="Website audio controls">

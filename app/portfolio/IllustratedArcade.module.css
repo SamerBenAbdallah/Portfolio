@@ -204,6 +204,8 @@
 .cta { margin-top: .3em; color: #dcf8ff; }
 .crt:not(:disabled):is(:hover, :focus-visible) .prompt strong { color: #fff; text-shadow: .045em .045em #ec64a9, .085em .085em #4e3bbb, 0 0 .25em #7af1ff99; }
 .count { font: 700 clamp(2.25rem, 10cqw, 7rem)/1 var(--crt-pixel); color: var(--cyan); text-shadow: 0 0 .35em #35deef64; }
+.count[data-go="false"] { max-width: 90%; font-size: clamp(.95rem, 3.1cqw, 2.75rem); letter-spacing: .045em; animation: status-in .22s ease-out both; }
+@keyframes status-in { from { opacity: 0; translate: 0 5px; filter: blur(4px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
 .count[data-go="true"] { color: #ffe662; text-shadow: 0 0 .35em #ff94268b; animation: arrive .48s cubic-bezier(.19, 1, .22, 1) both; }
 @keyframes arrive { from { opacity: 0; transform: scale(.62); filter: blur(9px); } to { opacity: 1; transform: scale(1.22); filter: blur(0); } }
 
@@ -258,9 +260,10 @@
   .ghost { --model-size: 7.7cqw; }
   .crt:global(.machine-screen) { inset: 38% 25% auto; width: 50%; height: 19%; }
   .prompt strong { font-size: clamp(1.12rem, 6.8cqw, 2.75rem); }
+  .count[data-go="false"] { font-size: clamp(.95rem, 4.5cqw, 2rem); }
   .hud, .prompt small, .cta { font-size: clamp(.48rem, 2cqw, .76rem); }
   .hud .highScore { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ghost, .sideProp, .mascotImage, .startLine i, .count[data-go="true"] { animation: none; }
+  .ghost, .sideProp, .mascotImage, .startLine i, .count { animation: none; }
 }
