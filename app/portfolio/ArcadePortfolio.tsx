@@ -459,7 +459,7 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
   const heartTargetRef = useRef(0);
   const heartAnimationActive = useRef(false);
   const heartBreakTimer = useRef<number | null>(null);
-  const heartCount = Math.min(4, heartLevel + 1);
+  const heartCount = Math.min(visibleNavigationIndexes.length, heartLevel + 1);
   // Motion is a filter inside Work, so both use the same navigation highlight.
   const currentLevel = activeSection === 2 ? 1 : Math.min(activeSection, portfolioSectionIds.length - 1);
   const graphicProjects = projects.filter((project) => project.kind === "graphic");
@@ -502,7 +502,8 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
   }
 
   const queueHeartLevel = (target: number) => {
-    heartTargetRef.current = Math.min(3, target);
+    // About, the shared Graphic/Motion library, and Contact are the three levels.
+    heartTargetRef.current = target === 0 ? 0 : target < 3 ? 1 : 2;
     if (!heartAnimationActive.current) animateHeartLevel();
   };
 
@@ -633,8 +634,8 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
         <button className="mobile-nav-toggle" type="button" aria-controls="portfolio-navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((current) => !current)}>
           <i /><i /><i /><span className="sr-only">Toggle section navigation</span>
         </button>
-        <div className="lives" aria-label={`${heartCount} of 4 hearts unlocked`}>
-          {Array.from({ length: 4 }, (_, index) => {
+        <div className="lives" aria-label={`${heartCount} of ${visibleNavigationIndexes.length} hearts unlocked`}>
+          {Array.from({ length: visibleNavigationIndexes.length }, (_, index) => {
             const filled = index < heartCount;
             const breaking = breakingHeart === index;
             return (
