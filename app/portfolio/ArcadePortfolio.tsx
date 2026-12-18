@@ -754,6 +754,8 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
   const [loadedArtwork, setLoadedArtwork] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
   const [entered, setEntered] = useState(false);
+  const [entryRequested, setEntryRequested] = useState(false);
+  const [entryArtwork, setEntryArtwork] = useState<SiteSettings["homepage"] | null>(null);
   const [discovery, setDiscovery] = useState<{ text: string; left: number; top: number; below: boolean; id: number } | null>(null);
   const discoveryTimer = useRef<number | null>(null);
   const discoveryId = useRef(0);
@@ -765,8 +767,9 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
   const wipeRef = useRef<HTMLDivElement>(null);
   const entryTimeline = useRef<gsap.core.Timeline | null>(null);
   // Keep intentionally uploaded artwork available as an admin override.
-  const useIllustratedArcade = [illustratedArcadeImage, defaultArcadeImage, "/assets/arcade/v2/arcade-room-v2.webp"].includes(settings.homepage.arcadeImage);
-  const artworkKey = useIllustratedArcade ? illustratedArcadeImage : settings.homepage.arcadeImage;
+  const introSettings = entryArtwork ?? settings.homepage;
+  const useIllustratedArcade = [illustratedArcadeImage, defaultArcadeImage, "/assets/arcade/v2/arcade-room-v2.webp"].includes(introSettings.arcadeImage);
+  const artworkKey = useIllustratedArcade ? illustratedArcadeImage : introSettings.arcadeImage;
   const artworkReady = loadedArtwork === artworkKey;
   const onArtworkReady = useCallback(() => setLoadedArtwork(artworkKey), [artworkKey]);
 
@@ -981,10 +984,12 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
   };
 
   const startGame = () => {
-    if (!ready || !dataReady || !artworkReady || started) return;
+    if (!artworkReady || started) return;
     setDiscovery(null);
     window.history.replaceState(null, "", "#about");
+    setEntryArtwork(introSettings);
     setStarted(true);
+    setCountdown("READY?");
     if (settings.audio.enabled) {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const audio = confirmContextRef.current ?? new AudioContextClass();
@@ -994,22 +999,28 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
       playConfirm(audio);
       startIntroAudio(audio);
     }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     const timeline = gsap.timeline()
       .to(".machine-screen", { scale: 0.985, duration: 0.08 })
       .to(".machine-screen", { scale: 1, duration: 0.1 })
-      .call(() => setCountdown("READY?"))
       .call(() => setCountdown("3"), [], "+=0.65")
       .call(() => setCountdown("2"), [], "+=0.65")
       .call(() => setCountdown("1"), [], "+=0.65")
+      .call(() => setEntryRequested(true), [], "+=0.65");
+    entryTimeline.current = timeline;
+  };
+
+  // Accept the click and run the countdown immediately. Only wait before GO
+  // if the project request outlasts the countdown; never require a second click.
+  useEffect(() => {
+    if (!entryRequested || !dataReady || entered) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timeline = gsap.timeline()
       .call(() => {
         setCountdown("GO");
         fadeOutIntroAudio();
         const audio = confirmContextRef.current;
         if (audio && audio.state !== "closed") playWhooshSfx(audio, settings.audio.volume);
-      }, [], "+=0.65");
-
+      });
     entryTimeline.current = timeline;
     const wipe = wipeRef.current;
     const useWipe = !reduced && wipe !== null;
@@ -1048,7 +1059,8 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
       { y: 0, autoAlpha: 1, stagger: useWipe ? 0 : .09, duration: reduced || useWipe ? .2 : .52, ease: "power3.out" },
       useWipe ? "about-reveal" : ">")
       .call(finishEntry);
-  };
+    return () => { timeline.kill(); };
+  }, [entryRequested, dataReady, entered]);
 
   const toggleSfx = () => {
     const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -1067,13 +1079,13 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
       </div>
       {!entered && (useIllustratedArcade ? (
         <>
-          <IllustratedArcade countdown={countdown} ready={ready && dataReady && artworkReady} started={started} onStart={startGame} settings={settings.homepage} onDiscover={onDiscover} onPieceSfx={onPieceSfx} onGhostHop={onGhostHop} onArtworkReady={onArtworkReady} />
+          <IllustratedArcade countdown={entryRequested && !dataReady ? "SYNCING" : countdown} ready={artworkReady} started={started} onStart={startGame} settings={introSettings} onDiscover={onDiscover} onPieceSfx={onPieceSfx} onGhostHop={onGhostHop} onArtworkReady={onArtworkReady} />
           <div ref={wipeRef} className={illustratedArcadeStyles.pixelWipe} aria-hidden="true" style={{ "--wipe-cols": wipeColumns, "--wipe-rows": wipeRows } as CSSProperties}>
             {wipeTiles.map((index) => <span key={index} />)}
           </div>
         </>
       ) : (
-        <CustomArtArcadeStage countdown={countdown} ready={ready && dataReady && artworkReady} started={started} onStart={startGame} settings={settings.homepage} onArtworkReady={onArtworkReady} />
+        <CustomArtArcadeStage countdown={entryRequested && !dataReady ? "SYNCING" : countdown} ready={artworkReady} started={started} onStart={startGame} settings={introSettings} onArtworkReady={onArtworkReady} />
       ))}
 
       <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} onDiscover={onDiscover} entered={entered} />
