@@ -9,7 +9,7 @@ const mobileArcadeImage = "/assets/arcade/player01-intro-mobile.webp";
 const ghosts = ["orangeGhost", "cyanGhost", "greenGhost", "redGhost", "pinkGhost"] as const;
 const ghostMessages = ["Hot tip: creativity is contagious.", "I'm the blue screen of delight.", "Green means go!", "Too fast to be caught!", "Certified pixel sweetheart."];
 
-export function IllustratedArcade({ countdown, ready, started, onStart, settings, onDiscover, onPieceSfx, onGhostHop }: {
+export function IllustratedArcade({ countdown, ready, started, onStart, settings, onDiscover, onPieceSfx, onGhostHop, onArtworkReady }: {
   countdown: string;
   ready: boolean;
   started: boolean;
@@ -18,6 +18,7 @@ export function IllustratedArcade({ countdown, ready, started, onStart, settings
   onDiscover: (message: string, source: HTMLElement) => void;
   onPieceSfx: (kind: PieceSfx) => void;
   onGhostHop: (index: number) => void;
+  onArtworkReady: () => void;
 }) {
   return (
     <section className={`arcade-stage portfolio-scene-backdrop ${styles.stage}`} aria-label="Press start scene">
@@ -31,6 +32,9 @@ export function IllustratedArcade({ countdown, ready, started, onStart, settings
             width={1672}
             height={941}
             fetchPriority="high"
+            onLoad={onArtworkReady}
+            onError={onArtworkReady}
+            data-arcade-artwork
             draggable={false}
           />
         </picture>

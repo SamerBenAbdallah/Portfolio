@@ -162,12 +162,14 @@ function CustomArtArcadeStage({
   started,
   onStart,
   settings,
+  onArtworkReady,
 }: {
   countdown: string;
   ready: boolean;
   started: boolean;
   onStart: () => void;
   settings: SiteSettings["homepage"];
+  onArtworkReady: () => void;
 }) {
   return (
     <section className="arcade-stage" aria-label="Press start scene">
@@ -177,6 +179,9 @@ function CustomArtArcadeStage({
           src={settings.arcadeImage}
           alt={settings.arcadeImageAlt}
           fetchPriority="high"
+          onLoad={onArtworkReady}
+          onError={onArtworkReady}
+          data-arcade-artwork
           decoding="async"
           draggable={false}
         />
@@ -746,6 +751,7 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
   const root = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+  const [loadedArtwork, setLoadedArtwork] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
   const [entered, setEntered] = useState(false);
   const [discovery, setDiscovery] = useState<{ text: string; left: number; top: number; below: boolean; id: number } | null>(null);
@@ -760,6 +766,18 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
   const entryTimeline = useRef<gsap.core.Timeline | null>(null);
   // Keep intentionally uploaded artwork available as an admin override.
   const useIllustratedArcade = [illustratedArcadeImage, defaultArcadeImage, "/assets/arcade/v2/arcade-room-v2.webp"].includes(settings.homepage.arcadeImage);
+  const artworkKey = useIllustratedArcade ? illustratedArcadeImage : settings.homepage.arcadeImage;
+  const artworkReady = loadedArtwork === artworkKey;
+  const onArtworkReady = useCallback(() => setLoadedArtwork(artworkKey), [artworkKey]);
+
+  useEffect(() => {
+    // A cached image can finish before React attaches its load handler.
+    const image = root.current?.querySelector<HTMLImageElement>("[data-arcade-artwork]");
+    if (image?.complete) onArtworkReady();
+    // Never trap visitors on the boot screen if an uploaded asset is unavailable.
+    const timer = window.setTimeout(onArtworkReady, 8000);
+    return () => window.clearTimeout(timer);
+  }, [artworkKey, onArtworkReady]);
 
   useEffect(() => {
     const cursorElement = cursor.current;
@@ -963,7 +981,7 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
   };
 
   const startGame = () => {
-    if (!ready || !dataReady || started) return;
+    if (!ready || !dataReady || !artworkReady || started) return;
     setDiscovery(null);
     window.history.replaceState(null, "", "#about");
     setStarted(true);
@@ -1049,17 +1067,18 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
       </div>
       {!entered && (useIllustratedArcade ? (
         <>
-          <IllustratedArcade countdown={countdown} ready={ready && dataReady} started={started} onStart={startGame} settings={settings.homepage} onDiscover={onDiscover} onPieceSfx={onPieceSfx} onGhostHop={onGhostHop} />
+          <IllustratedArcade countdown={countdown} ready={ready && dataReady && artworkReady} started={started} onStart={startGame} settings={settings.homepage} onDiscover={onDiscover} onPieceSfx={onPieceSfx} onGhostHop={onGhostHop} onArtworkReady={onArtworkReady} />
           <div ref={wipeRef} className={illustratedArcadeStyles.pixelWipe} aria-hidden="true" style={{ "--wipe-cols": wipeColumns, "--wipe-rows": wipeRows } as CSSProperties}>
             {wipeTiles.map((index) => <span key={index} />)}
           </div>
         </>
       ) : (
-        <CustomArtArcadeStage countdown={countdown} ready={ready && dataReady} started={started} onStart={startGame} settings={settings.homepage} />
+        <CustomArtArcadeStage countdown={countdown} ready={ready && dataReady && artworkReady} started={started} onStart={startGame} settings={settings.homepage} onArtworkReady={onArtworkReady} />
       ))}
 
       <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} onDiscover={onDiscover} entered={entered} />
-      {ready && !dataReady && <span className="arcade-connecting" role="status">Connecting…</span>}
+      {!entered && !artworkReady && <div className="arcade-boot" role="status" aria-label="Starting arcade"><div className="arcade-boot-inner"><img src="/assets/arcade/player01-mascot.webp" alt="" width={82} height={82} /><span>PLAYER 01</span><strong>Booting arcade</strong><div className="arcade-boot-pixels" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <i key={index} style={{ "--boot-delay": `${index * 85}ms` } as CSSProperties} />)}</div></div></div>}
+      {artworkReady && ready && !dataReady && <span className="arcade-connecting" role="status">Connecting…</span>}
       <div className="arcade-discovery-live" role="status" aria-live="polite" aria-atomic="true">{discovery && <div key={discovery.id} className={`arcade-discovery ${discovery.below ? "below" : ""}`} style={{ left: discovery.left, top: discovery.top }}><span>✦ SECRET FOUND</span><strong>{discovery.text}</strong></div>}</div>
 
       {settings.audio.enabled && <div className="audio-controls" aria-label="Website audio controls">
