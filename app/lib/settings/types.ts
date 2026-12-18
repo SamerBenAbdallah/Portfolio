@@ -96,11 +96,11 @@ export const defaultSiteSettings: SiteSettings = {
     siteTitle: "Samer Ben Abdallah — Graphic & Motion Designer",
     metaDescription: "Samer Ben Abdallah's interactive arcade-inspired graphic and motion design portfolio.",
     faviconUrl: portfolioData.brandMark,
-    socialImageUrl: "/og-v3.png",
+    socialImageUrl: "/og-player01.png",
   },
   homepage: {
-    arcadeImage: "/assets/arcade/v2/arcade-room-v2.png",
-    arcadeImageAlt: "A glowing red Pac-Man-inspired arcade cabinet surrounded by colorful pixel ghosts",
+    arcadeImage: "/assets/arcade/player01-intro.webp",
+    arcadeImageAlt: "A red-and-gold Player 01 arcade cabinet with a blue screen and colorful pixel characters",
     systemLabel: "PLAYER 1 // INSERT COIN",
     screenPlayerLabel: "READY!",
     pressText: "PRESS",
@@ -214,17 +214,22 @@ export function normalizeSiteSettings(value: unknown): SiteSettings {
   const nav = Array.isArray(sections.navigation) ? sections.navigation : [];
   const savedAudioUrl = typeof audio.audioUrl === "string" ? audio.audioUrl.trim().slice(0, 1200) : defaults.audio.audioUrl;
   const retiredSoundtrack = /toru-always-with-me-ghibli\.mp3(?:$|\?)/i.test(savedAudioUrl);
+  // Migrate only the original built-in artwork paths; preserve custom uploads.
+  const savedSocialImage = text(branding.socialImageUrl, defaults.branding.socialImageUrl, 1200);
+  const savedArcadeImage = text(homepage.arcadeImage, defaults.homepage.arcadeImage, 1200);
+  const legacyArcade = ["/assets/arcade/v2/arcade-room-v2.png", "/assets/arcade/v2/arcade-room-v2.webp"].includes(savedArcadeImage);
+  const legacyArcadeAlt = homepage.arcadeImageAlt === "A glowing red Pac-Man-inspired arcade cabinet surrounded by colorful pixel ghosts";
 
   return {
     branding: {
       siteTitle: text(branding.siteTitle, defaults.branding.siteTitle, 160),
       metaDescription: text(branding.metaDescription, defaults.branding.metaDescription, 320),
       faviconUrl: text(branding.faviconUrl, defaults.branding.faviconUrl, 1200),
-      socialImageUrl: text(branding.socialImageUrl, defaults.branding.socialImageUrl, 1200),
+      socialImageUrl: savedSocialImage === "/og-v3.png" ? defaults.branding.socialImageUrl : savedSocialImage,
     },
     homepage: {
-      arcadeImage: text(homepage.arcadeImage, defaults.homepage.arcadeImage, 1200),
-      arcadeImageAlt: text(homepage.arcadeImageAlt, defaults.homepage.arcadeImageAlt, 240),
+      arcadeImage: legacyArcade ? defaults.homepage.arcadeImage : savedArcadeImage,
+      arcadeImageAlt: legacyArcadeAlt && legacyArcade ? defaults.homepage.arcadeImageAlt : text(homepage.arcadeImageAlt, defaults.homepage.arcadeImageAlt, 240),
       systemLabel: text(homepage.systemLabel, defaults.homepage.systemLabel, 100),
       screenPlayerLabel: text(homepage.screenPlayerLabel, defaults.homepage.screenPlayerLabel, 60),
       pressText: text(homepage.pressText, defaults.homepage.pressText, 40),
