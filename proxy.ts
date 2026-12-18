@@ -24,5 +24,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4)$).*)"],
+  // Refresh sessions only where authentication matters. Public pages and the
+  // anonymous portfolio API do not need an auth network request.
+  matcher: ["/admin/:path*", "/api/admin/:path*", "/auth/:path*"],
 };

@@ -1,6 +1,9 @@
 import { localProjects } from "../../data/local-projects";
 import { isSupabaseConfigured } from "../supabase/config";
 import { createClient } from "../supabase/server";
+import { createPublicClient } from "../supabase/public";
+import { unstable_cache } from "next/cache";
+import { PUBLIC_CACHE_SECONDS, PUBLIC_PROJECTS_TAG } from "../portfolio-cache";
 import type { PortfolioProject } from "./types";
 
 export type ProjectResult = {
@@ -39,21 +42,23 @@ function normalizeProject(row: Record<string, unknown>): PortfolioProject {
   };
 }
 
+const readPublishedProjects = unstable_cache(async () => {
+  const { data, error } = await createPublicClient()
+    .from("projects")
+    .select("*")
+    .eq("published", true)
+    .order("display_order", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(normalizeProject);
+}, ["published-projects-v1"], { tags: [PUBLIC_PROJECTS_TAG], revalidate: PUBLIC_CACHE_SECONDS });
+
 export async function getPublishedProjects(): Promise<ProjectResult> {
   if (!isSupabaseConfigured()) {
     return { projects: localProjects, source: "local" };
   }
 
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .eq("published", true)
-      .order("display_order", { ascending: true });
-
-    if (error) throw error;
-    return { projects: (data ?? []).map(normalizeProject), source: "supabase" };
+    return { projects: await readPublishedProjects(), source: "supabase" };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load projects from Supabase.";
     console.error("Supabase project fetch failed; serving the preserved local portfolio.", error);
@@ -62,25 +67,8 @@ export async function getPublishedProjects(): Promise<ProjectResult> {
 }
 
 export async function getPublishedProjectBySlug(slug: string) {
-  if (!isSupabaseConfigured()) {
-    return localProjects.find((project) => project.slug === slug && project.published) ?? null;
-  }
-
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .eq("slug", slug)
-      .eq("published", true)
-      .maybeSingle();
-
-    if (error) throw error;
-    return data ? normalizeProject(data) : null;
-  } catch (error) {
-    console.error("Supabase project lookup failed; checking the preserved local portfolio.", error);
-    return localProjects.find((project) => project.slug === slug && project.published) ?? null;
-  }
+  const { projects } = await getPublishedProjects();
+  return projects.find((project) => project.slug === slug && project.published) ?? null;
 }
 
 export async function getAdminProjects() {

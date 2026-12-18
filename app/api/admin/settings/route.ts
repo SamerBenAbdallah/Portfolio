@@ -1,4 +1,5 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { PUBLIC_SETTINGS_TAG } from "../../../lib/portfolio-cache";
 import { NextResponse } from "next/server";
 import { requirePortfolioAdmin } from "../../../lib/projects/repository";
 import { normalizeSiteSettings } from "../../../lib/settings/types";
@@ -14,6 +15,8 @@ export async function PUT(request: Request) {
     const settings = normalizeSiteSettings(input);
     const { error } = await auth.supabase.from("site_settings").upsert({ id: "main", content: settings }, { onConflict: "id" });
     if (error) throw error;
+    revalidateTag(PUBLIC_SETTINGS_TAG, { expire: 0 });
+    revalidatePath("/api/portfolio");
     revalidatePath("/", "layout");
     return NextResponse.json({ settings });
   } catch (error) {

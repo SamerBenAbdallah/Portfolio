@@ -1,4 +1,5 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { PUBLIC_PROJECTS_TAG } from "../../../lib/portfolio-cache";
 import { NextResponse } from "next/server";
 import { requirePortfolioAdmin } from "../../../lib/projects/repository";
 import { slugifyProjectTitle } from "../../../lib/projects/types";
@@ -108,6 +109,8 @@ async function authorize() {
 }
 
 function refreshPublicPages(slug?: string) {
+  revalidateTag(PUBLIC_PROJECTS_TAG, { expire: 0 });
+  revalidatePath("/api/portfolio");
   revalidatePath("/");
   if (slug) revalidatePath(`/projects/${slug}`);
 }
