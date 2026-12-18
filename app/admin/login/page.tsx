@@ -7,7 +7,7 @@ import { SetupNotice } from "../SetupNotice";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminLoginPage() {
+export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (!isSupabaseConfigured()) return <SetupNotice />;
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
@@ -18,7 +18,7 @@ export default async function AdminLoginPage() {
       <section className="admin-auth-card">
         <h1>Portfolio CMS</h1>
         <p>Sign in with your administrator email and password to manage the portfolio.</p>
-        <LoginForm />
+        <LoginForm expiredLink={(await searchParams).error === "invalid-link"} />
         <Link href="/">← Return to portfolio</Link>
       </section>
     </main>

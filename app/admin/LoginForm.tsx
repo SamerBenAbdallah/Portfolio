@@ -2,11 +2,12 @@
 
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "../lib/supabase/client";
 
-export function LoginForm() {
+export function LoginForm({ expiredLink = false }: { expiredLink?: boolean }) {
   const router = useRouter();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(expiredLink ? "The recovery link could not be verified. Request a new link and open it in this browser." : "");
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -33,6 +34,7 @@ export function LoginForm() {
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
       {status && <p className="admin-status error" role="alert">{status}</p>}
       <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      <Link href="/admin/reset-password">Forgot password?</Link>
     </form>
   );
 }

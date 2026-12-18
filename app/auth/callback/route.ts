@@ -4,13 +4,17 @@ import { createClient } from "../../lib/supabase/server";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const flowId = url.searchParams.get("sb_flow_id");
   const requestedNext = url.searchParams.get("next") ?? "/admin";
-  const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/admin";
+  const next = requestedNext === "/admin/update-password" ? requestedNext : "/admin";
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
+    if (!error) {
+      const recovery = "redirectType" in data && data.redirectType === "recovery";
+      return NextResponse.redirect(new URL(recovery ? "/admin/update-password" : next, url.origin));
+    }
   }
 
   return NextResponse.redirect(new URL("/admin/login?error=invalid-link", url.origin));
