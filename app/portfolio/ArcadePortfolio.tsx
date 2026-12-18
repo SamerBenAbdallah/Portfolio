@@ -742,7 +742,7 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
   );
 }
 
-export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProject[]; settings: SiteSettings }) {
+export function ArcadePortfolio({ projects, settings, dataReady = true }: { projects: ArcadeProject[]; settings: SiteSettings; dataReady?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -873,17 +873,11 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
     document.body.style.overflow = "hidden";
 
     const ctx = gsap.context(() => {
-      gsap.set(".arcade-artboard, .arcade-cabinet", {
-        y: reduced ? 15 : "105vh",
-        scale: reduced ? 1 : 0.9,
-        filter: reduced ? "blur(0px)" : "blur(18px)",
-      });
       gsap.set(".arcade-stage", { autoAlpha: 1 });
       gsap.set(".about-level", { autoAlpha: 0, display: "none" });
 
       const intro = gsap.timeline({ defaults: { ease: "power3.out" } })
-        .to(".arcade-artboard, .arcade-cabinet", { y: 0, scale: 1, filter: "blur(0px)", duration: reduced ? 0.3 : 1.05, ease: reduced ? "power2.out" : "back.out(1.25)" }, reduced ? 0 : 0.12)
-        .fromTo(".machine-screen", { filter: "brightness(2.6)", autoAlpha: 0 }, { filter: "brightness(1)", autoAlpha: 1, duration: 0.4 }, "-=0.2");
+        .fromTo(".machine-screen", { filter: "brightness(1.45)" }, { filter: "brightness(1)", duration: reduced ? .1 : .4 });
       const controlNodes = root.current?.querySelectorAll(".start-hint, .audio-controls");
       if (controlNodes?.length) intro.fromTo(controlNodes, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.28 }, "-=0.1");
       intro.call(() => setReady(true));
@@ -969,7 +963,7 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
   };
 
   const startGame = () => {
-    if (!ready || started) return;
+    if (!ready || !dataReady || started) return;
     setDiscovery(null);
     window.history.replaceState(null, "", "#about");
     setStarted(true);
@@ -1055,16 +1049,17 @@ export function ArcadePortfolio({ projects, settings }: { projects: ArcadeProjec
       </div>
       {!entered && (useIllustratedArcade ? (
         <>
-          <IllustratedArcade countdown={countdown} ready={ready} started={started} onStart={startGame} settings={settings.homepage} onDiscover={onDiscover} onPieceSfx={onPieceSfx} onGhostHop={onGhostHop} />
+          <IllustratedArcade countdown={countdown} ready={ready && dataReady} started={started} onStart={startGame} settings={settings.homepage} onDiscover={onDiscover} onPieceSfx={onPieceSfx} onGhostHop={onGhostHop} />
           <div ref={wipeRef} className={illustratedArcadeStyles.pixelWipe} aria-hidden="true" style={{ "--wipe-cols": wipeColumns, "--wipe-rows": wipeRows } as CSSProperties}>
             {wipeTiles.map((index) => <span key={index} />)}
           </div>
         </>
       ) : (
-        <CustomArtArcadeStage countdown={countdown} ready={ready} started={started} onStart={startGame} settings={settings.homepage} />
+        <CustomArtArcadeStage countdown={countdown} ready={ready && dataReady} started={started} onStart={startGame} settings={settings.homepage} />
       ))}
 
       <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} onDiscover={onDiscover} entered={entered} />
+      {ready && !dataReady && <span className="arcade-connecting" role="status">Connecting…</span>}
       <div className="arcade-discovery-live" role="status" aria-live="polite" aria-atomic="true">{discovery && <div key={discovery.id} className={`arcade-discovery ${discovery.below ? "below" : ""}`} style={{ left: discovery.left, top: discovery.top }}><span>✦ SECRET FOUND</span><strong>{discovery.text}</strong></div>}</div>
 
       {settings.audio.enabled && <div className="audio-controls" aria-label="Website audio controls">
