@@ -1135,6 +1135,7 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
       ))}
 
       <AboutSection projects={projects} settings={settings} onPieceSfx={onPieceSfx} onDiscover={onDiscover} entered={entered} />
+      {!entered && !artworkReady && <div className="arcade-boot" role="status" aria-label="Starting arcade"><div className="arcade-boot-inner"><div className="arcade-boot-pixels" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <i key={index} style={{ "--boot-delay": `${index * 85}ms` } as CSSProperties} />)}</div></div></div>}
       <div className="arcade-discovery-live" role="status" aria-live="polite" aria-atomic="true">{discovery && <div key={discovery.id} className={`arcade-discovery ${discovery.below ? "below" : ""}`} style={{ left: discovery.left, top: discovery.top }}><span>✦ SECRET FOUND</span><strong>{discovery.text}</strong></div>}</div>
 
       {settings.audio.enabled && <div className="audio-controls" aria-label="Website audio controls">

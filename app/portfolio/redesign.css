@@ -36,11 +36,17 @@
     linear-gradient(180deg, #111528 0, #090e1e 44rem, #080d1a 100%);
 }
 
-/* Paint the background immediately, then reveal the loaded cabinet without a separate boot screen. */
+/* Reveal the loaded cabinet behind the animated pixel loading row. */
 .portfolio-root > .arcade-stage { opacity: 1; visibility: visible; }
 .portfolio-root .arcade-stage[data-artwork-ready="false"] :is(.arcade-cabinet, .arcade-artboard) { visibility: hidden; }
 .portfolio-root .arcade-stage[data-artwork-ready="true"] :is(.arcade-cabinet, .arcade-artboard) { animation: arcade-arrive .42s cubic-bezier(.2,.8,.25,1) both; }
 @keyframes arcade-arrive { from { opacity: 0; scale: .98; translate: 0 8px; filter: blur(3px); } to { opacity: 1; scale: 1; translate: 0 0; filter: blur(0); } }
+.arcade-boot { position: fixed; z-index: 25; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 48%, #152746, #090e1c 62%); background-color: #090e1c; color: #f4f8ff; }
+.arcade-boot-inner { display: grid; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+.arcade-boot-pixels { display: flex; gap: 5px; margin-top: 4px; }
+.arcade-boot-pixels i { display: block; width: 13px; height: 7px; background: #243650; animation: boot-pixel 1.25s ease-in-out var(--boot-delay) infinite; }
+@keyframes boot-pixel { 0%, 65%, 100% { background: #243650; } 24% { background: #56e8f1; box-shadow: 0 0 9px #56e8f16b; } }
+@media (prefers-reduced-motion: reduce) { .arcade-boot-pixels i { animation: none; } .arcade-boot-pixels i:nth-child(-n+3) { background: #56e8f1; } }
 .portfolio-root .arcade-stage .countdown:not(.go) { font: 700 clamp(1rem, 3vw, 2.75rem)/1.2 "Portfolio Pixel", monospace; max-width: 90%; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .portfolio-root .arcade-stage[data-artwork-ready="true"] :is(.arcade-cabinet, .arcade-artboard) { animation: none; } }
 

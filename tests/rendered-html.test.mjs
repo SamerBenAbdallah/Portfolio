@@ -21,7 +21,8 @@ test("the production Next.js homepage renders the current arcade and three-level
   assert.match(html, /THANKS FOR PLAYING/);
   assert.match(html, /ClickPixelBurst[^" ]*layer/);
   assert.match(html, /pixel-arrow-cursor-144\.png/);
-  assert.doesNotMatch(html, /arcade-boot-pixels|aria-label="Starting arcade"/);
+  assert.match(html, /arcade-boot-pixels/);
+  assert.match(html, /aria-label="Starting arcade"/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);
 });
 
