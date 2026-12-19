@@ -7,6 +7,7 @@ import { ProjectToolIcons } from "../lib/projects/ProjectToolIcons";
 import { MediaBrowser } from "../lib/projects/MediaBrowser";
 import type { SiteSettings } from "../lib/settings/types";
 import { ArcadeAtmosphere } from "./ArcadeAtmosphere";
+import { ClickPixelBurst } from "./ClickPixelBurst";
 import { IllustratedArcade, illustratedArcadeImage } from "./IllustratedArcade";
 import illustratedArcadeStyles from "./IllustratedArcade.module.css";
 import { playGhostHopSfx, playPieceSfx, type PieceSfx } from "./pieceSfx";
@@ -1092,8 +1093,8 @@ export function ArcadePortfolio({ projects, settings, dataReady = true }: { proj
 
   return (
     <div className="portfolio-root" ref={root} style={{ "--ink": settings.theme.ink, "--blue": settings.theme.blue, "--cyan": settings.theme.cyan, "--pink": settings.theme.pink, "--yellow": settings.theme.yellow, "--shell-yellow": settings.theme.shellYellow, "--shell-pink": settings.theme.shellPink, "--shell-blue": settings.theme.shellBlue } as CSSProperties}>
+      <ClickPixelBurst />
       <div className="arcade-cursor" ref={cursor} aria-hidden="true">
-        <span className="arcade-cursor-ping" />
         <img className="arcade-pointer" src="/assets/arcade/icons/pixel-arrow-cursor-bw.png" alt="" />
       </div>
       {!entered && (useIllustratedArcade ? (

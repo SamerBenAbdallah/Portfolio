@@ -94,22 +94,6 @@ img { max-width: 100%; }
   filter: drop-shadow(1px 1px 0 #02020c) drop-shadow(0 0 9px var(--pink));
 }
 
-.arcade-cursor-ping {
-  position: absolute;
-  z-index: 1;
-  left: 4px;
-  top: 4px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--yellow);
-  opacity: 0;
-  transform: translate(-50%, -50%);
-}
-
-.arcade-cursor.is-clicking .arcade-cursor-ping {
-  animation: cursor-ping .38s steps(4, end) both;
-}
-
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .portfolio-root,
   .portfolio-root * { cursor: none !important; }
@@ -367,10 +351,6 @@ img { max-width: 100%; }
 .case-data-grid { display: grid; gap: 9px; margin-top: 15px; }.case-data-grid div { padding: 12px 13px 11px; display: grid; gap: 6px; border-left: 3px solid var(--project-accent); background: #070b2d; }.case-data-grid > div > span:first-child { color: #7483bb; font-size: .42rem; letter-spacing: .12em; }.case-data-grid strong { color: white; font-size: .57rem; line-height: 1.45; }.case-complete { margin-top: 20px; color: var(--cyan); font-size: .5rem; font-weight: 900; letter-spacing: .1em; }.case-complete span { color: #37f0a1; }
 
 @keyframes blink { 0%, 64% { opacity: 1; } 65%, 100% { opacity: .28; } }
-@keyframes cursor-ping {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(.35) rotate(0); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.1) rotate(90deg); }
-}
 @keyframes heart-gain {
   0% { opacity: .15; transform: scale(.25) rotate(-16deg); filter: brightness(1); }
   42% { opacity: 1; color: var(--yellow); transform: scale(1.58) rotate(8deg); filter: brightness(1.9) drop-shadow(0 0 10px var(--yellow)); }

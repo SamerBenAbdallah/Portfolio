@@ -1,0 +1,35 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.pixel {
+  position: absolute;
+  width: var(--pixel-size);
+  height: var(--pixel-size);
+  background: var(--pixel-color);
+  box-shadow: 0 0 6px var(--pixel-color);
+  pointer-events: none;
+  animation: disperse var(--pixel-duration) cubic-bezier(.16, .7, .3, 1) both;
+}
+
+@keyframes disperse {
+  0% { transform: translate(-50%, -50%) scale(.6); opacity: 1; }
+  20% { opacity: 1; }
+  100% { transform: translate(calc(var(--pixel-x) - 50%), calc(var(--pixel-y) - 50%)) scale(.35); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer { display: none; }
+}
