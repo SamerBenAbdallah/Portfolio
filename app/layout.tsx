@@ -6,12 +6,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
   const metadataBase = new URL("https://samerbenabdallah.vercel.app");
   const image = settings.branding.socialImageUrl;
+  const favicon = ["/assets/arcade/v3/samer-mark-transparent.png", "/assets/arcade/v3/samer-mark-transparent.webp"].includes(settings.branding.faviconUrl)
+    ? "/assets/arcade/v3/samer-mark-160.webp"
+    : settings.branding.faviconUrl;
 
   return {
     title: settings.branding.siteTitle,
     description: settings.branding.metaDescription,
     metadataBase,
-    icons: { icon: settings.branding.faviconUrl },
+    icons: { icon: favicon },
     openGraph: {
       title: settings.branding.siteTitle,
       description: settings.branding.metaDescription,

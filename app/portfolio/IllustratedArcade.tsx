@@ -21,7 +21,7 @@ export function IllustratedArcade({ countdown, ready, started, onStart, settings
   onArtworkReady: () => void;
 }) {
   return (
-    <section className={`arcade-stage portfolio-scene-backdrop ${styles.stage}`} aria-label="Press start scene">
+    <section className={`arcade-stage portfolio-scene-backdrop ${styles.stage}`} aria-label="Press start scene" data-artwork-ready={ready}>
       <div className={`arcade-cabinet ${styles.artboard}`}>
         <picture>
           <source media="(max-aspect-ratio: 3/4)" srcSet={mobileArcadeImage} />

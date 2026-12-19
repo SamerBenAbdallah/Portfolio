@@ -24,6 +24,9 @@ export function MediaBrowser({ title, kind, images = [], videos = [], cover, lon
   const isLongform = !isMotion && longform;
   const stage = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
+  const activeIndex = useRef(0);
+
+  useEffect(() => { activeIndex.current = index; }, [index]);
 
   useEffect(() => {
     const element = stage.current;
@@ -32,6 +35,8 @@ export function MediaBrowser({ title, kind, images = [], videos = [], cover, lon
     function onWheel(event: WheelEvent) {
       const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
       if (event.ctrlKey || Math.abs(delta) < 8) return;
+      // At either end, let the containing case file scroll normally.
+      if ((delta < 0 && activeIndex.current === 0) || (delta > 0 && activeIndex.current >= count - 1)) return;
       event.preventDefault();
       if (Date.now() - lastChange < 350) return;
       lastChange = Date.now();
