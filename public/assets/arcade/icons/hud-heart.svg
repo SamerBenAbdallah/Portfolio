@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <defs><linearGradient id="pink" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffd5ed"/><stop offset=".35" stop-color="#ff77c2"/><stop offset="1" stop-color="#d72985"/></linearGradient></defs>
+  <path fill="#79174e" transform="translate(4 5)" d="M8 7h18v7h10V7h17v8h7v18h-7v8h-9v8h-8v8h-10v-8h-9v-8H8v-8H1V15h7z"/>
+  <path fill="url(#pink)" d="M8 7h18v7h10V7h17v8h7v18h-7v8h-9v8h-8v8h-10v-8h-9v-8H8v-8H1V15h7z"/>
+  <path fill="#ffe2f0" d="M8 7h18v6H14v10H7V15h1z"/>
+</svg>

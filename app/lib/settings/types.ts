@@ -189,6 +189,17 @@ function text(value: unknown, fallback: string, max = 500) {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : fallback;
 }
 
+function statIcon(value: unknown, fallback: string) {
+  const icon = text(value, fallback, 1200);
+  switch (icon) {
+    case "/assets/arcade/icons/star.png": return "/assets/arcade/icons/hud-star.svg";
+    case "/assets/arcade/icons/lightning-bolt.png": return "/assets/arcade/icons/hud-bolt.svg";
+    case "/assets/arcade/icons/heart.png": return "/assets/arcade/icons/hud-heart.svg";
+    case "/assets/arcade/icons/crown.png": return "/assets/arcade/icons/hud-crown.svg";
+    default: return icon;
+  }
+}
+
 function color(value: unknown, fallback: string) {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }
@@ -247,7 +258,7 @@ export function normalizeSiteSettings(value: unknown): SiteSettings {
       profileCaption: text(profile.profileCaption, defaults.profile.profileCaption, 200),
       workButtonLabel: text(profile.workButtonLabel, defaults.profile.workButtonLabel, 80),
       stats: stats.length ? stats.map((item, index) => ({
-        icon: text(item.icon, defaults.profile.stats[index]?.icon ?? defaults.profile.brandMark, 1200),
+        icon: statIcon(item.icon, defaults.profile.stats[index]?.icon ?? defaults.profile.brandMark),
         label: text(item.label, defaults.profile.stats[index]?.label ?? "STAT", 100),
         value: text(item.value, defaults.profile.stats[index]?.value ?? "0", 40),
       })) : defaults.profile.stats.map((item) => ({ ...item })),

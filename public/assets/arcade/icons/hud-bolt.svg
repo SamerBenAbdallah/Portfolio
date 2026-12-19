@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <defs><linearGradient id="cyan" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#b8ffff"/><stop offset=".48" stop-color="#4ce8ff"/><stop offset="1" stop-color="#168ec7"/></linearGradient></defs>
+  <path fill="#096097" transform="translate(5 4)" d="M28 3h21L36 23h15L20 58H9l13-26H9z"/>
+  <path fill="url(#cyan)" d="M28 3h21L36 23h15L20 58H9l13-26H9z"/>
+  <path fill="#b9fcff" d="M28 3h21v6H30L16 26H13z"/>
+</svg>

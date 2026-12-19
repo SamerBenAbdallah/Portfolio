@@ -676,8 +676,28 @@ function AboutSection({ projects, settings, onPieceSfx, onDiscover, entered }: {
           </figure>
         </div>
         <div className="profile-details">
-          <div className="stats" aria-label="Portfolio statistics">{data.stats.map((stat) => <div className="stat" key={stat.label}><img src={stat.icon} alt="" /><div><strong>{stat.value}</strong><small>{stat.label}</small></div></div>)}</div>
-          <div className="inventory"><div className="section-label"><span>Skills &amp; tools</span></div><div className="skill-list">{data.skills.map((skill) => <div className="skill" key={skill.name} title={skill.name}><img src={skill.icon} alt="" /><small>{skill.name}</small></div>)}</div></div>
+          <section className="player-stats-panel" aria-labelledby="player-stats-heading">
+            <h2 className="hud-heading" id="player-stats-heading">Player stats</h2>
+            <div className="stats">
+              {data.stats.map((stat) => (
+                <div className="stat" key={stat.label}>
+                  <img src={stat.icon} alt="" width={56} height={56} />
+                  <div><strong>{stat.value}</strong><small>{stat.label}</small></div>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="inventory" aria-labelledby="inventory-heading">
+            <h2 className="hud-heading" id="inventory-heading">Skills &amp; tools</h2>
+            <div className="skill-list">
+              {data.skills.map((skill) => (
+                <div className="skill" key={skill.name} title={skill.name}>
+                  <img src={skill.icon} alt="" width={48} height={48} />
+                  <small>{skill.name}</small>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </section>
 

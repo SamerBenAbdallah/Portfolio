@@ -8,10 +8,10 @@ export const portfolioData = {
   profileImage: "/assets/arcade/v3/samer-profile.png",
   brandMark: "/assets/arcade/v3/samer-mark-transparent.png",
   stats: [
-    { icon: "/assets/arcade/icons/star.png", label: "YEARS EXPERIENCE", value: "3+" },
-    { icon: "/assets/arcade/icons/lightning-bolt.png", label: "PROJECTS", value: "20+" },
-    { icon: "/assets/arcade/icons/heart.png", label: "CLIENTS", value: "10+" },
-    { icon: "/assets/arcade/icons/crown.png", label: "ACHIEVEMENTS", value: "2+" },
+    { icon: "/assets/arcade/icons/hud-star.svg", label: "YEARS EXPERIENCE", value: "3+" },
+    { icon: "/assets/arcade/icons/hud-bolt.svg", label: "PROJECTS", value: "20+" },
+    { icon: "/assets/arcade/icons/hud-heart.svg", label: "CLIENTS", value: "10+" },
+    { icon: "/assets/arcade/icons/hud-crown.svg", label: "ACHIEVEMENTS", value: "2+" },
   ],
   skills: [
     { name: "After Effects", icon: "/assets/arcade/v3/adobe/after-effects.svg" },
